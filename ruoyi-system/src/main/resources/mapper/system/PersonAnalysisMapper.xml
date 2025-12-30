@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.PersonAnalysisMapper">
+
+    <!-- 获取人员基础信息 -->
+    <select id="selectBaseInfo" resultType="com.ruoyi.system.domain.PersonArchive">
+        SELECT *
+        FROM t_person_archive
+        WHERE id = #{personId}
+    </select>
+
+    <!-- 检查驾驶证信息一致性 -->
+    <select id="checkDriverLicenseConsistency" resultType="int">
+        SELECT IFNULL(COUNT(*), 0)
+        FROM t_driver_archive
+        WHERE person_id = #{personId}
+          AND id_card = (
+            SELECT id_card FROM t_person_archive WHERE id = #{personId}
+        )
+    </select>
+
+    <!-- 统计电话号码数量 -->
+    <select id="countPhones" resultType="int">
+        SELECT IFNULL(COUNT(*), 0)
+        FROM t_person_phones
+        WHERE person_id = #{personId}
+    </select>
+
+    <!-- 统计违章记录数量 -->
+    <select id="countViolations" resultType="int">
+        SELECT IFNULL(COUNT(*), 0)
+        FROM t_vehicle_violation
+        WHERE person_id = #{personId}
+    </select>
+
+    <!-- 统计出入境记录数量 -->
+    <select id="countEntryExit" resultType="int">
+        SELECT IFNULL(COUNT(*), 0)
+        FROM t_entry_exit_record
+        WHERE person_id = #{personId}
+    </select>
+
+    <!-- 统计近期住宿次数 -->
+    <select id="countRecentHotelStays" resultType="int">
+        SELECT IFNULL(COUNT(DISTINCT hotel_name), 0)
+        FROM t_accommodation_record
+        WHERE person_id = #{personId}
+          AND check_in_time >= DATE_SUB(NOW(), INTERVAL #{days} DAY)
+    </select>
+
+    <!-- 统计近期轨迹数量 -->
+    <select id="countRecentTrajectories" resultType="int">
+        SELECT IFNULL(COUNT(*), 0)
+        FROM t_travel_trajectory
+        WHERE person_id = #{personId}
+          AND record_time >= DATE_SUB(NOW(), INTERVAL #{days} DAY)
+    </select>
+
+    <!-- 统计公司关联数量 -->
+    <select id="countCompanies" resultType="int">
+        SELECT IFNULL(COUNT(DISTINCT company_name), 0)
+        FROM t_company_info
+        WHERE person_id = #{personId}
+    </select>
+
+    <!-- 统计车辆数量 -->
+    <select id="countVehicles" resultType="int">
+        SELECT IFNULL(COUNT(*), 0)
+        FROM t_vehicle_archive
+        WHERE person_id = #{personId}
+    </select>
+
+    <!-- 统计婚姻关系数量 -->
+    <select id="countMarriages" resultType="int">
+        SELECT IFNULL(COUNT(*), 0)
+        FROM t_marriage_info
+        WHERE person_id = #{personId}
+           OR male_id_card = (SELECT id_card FROM t_person_archive WHERE id = #{personId})
+           OR female_id_card = (SELECT id_card FROM t_person_archive WHERE id = #{personId})
+    </select>
+
+    <!-- 统计近期航班数量 -->
+    <select id="countRecentFlights" resultType="int">
+        SELECT IFNULL(COUNT(*), 0)
+        FROM t_airline_departure
+        WHERE person_id = #{personId}
+          AND flight_date >= DATE_SUB(NOW(), INTERVAL #{days} DAY)
+    </select>
+
+    <!-- 统计夜间活动轨迹数量 -->
+    <select id="countNightActivities" resultType="int">
+        SELECT IFNULL(COUNT(*), 0)
+        FROM t_travel_trajectory
+        WHERE person_id = #{personId}
+        AND (HOUR(record_time) >= 22 OR HOUR(record_time) &lt;= 6)
+    </select>
+    <!-- （已移除 avgRoomRate，无房价字段） -->
+</mapper>

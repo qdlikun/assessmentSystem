@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.FieldProcessorMapper">
+    <resultMap id="FieldProcessorResult" type="FieldProcessor">
+        <id property="id" column="id"/>
+        <result property="processorType" column="processor_type"/>
+        <result property="processorClass" column="processor_class"/>
+        <result property="config" column="config" />
+    </resultMap>
+
+    <select id="selectAll" resultMap="FieldProcessorResult">
+        SELECT * FROM t_field_processor
+    </select>
+
+    <select id="selectByType" resultMap="FieldProcessorResult">
+        SELECT * FROM t_field_processor
+        WHERE processor_type = #{processorType}
+    </select>
+</mapper>

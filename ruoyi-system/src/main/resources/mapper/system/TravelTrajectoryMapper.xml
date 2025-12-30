@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.TravelTrajectoryMapper">
+    <resultMap id="TravelTrajectoryResult" type="TravelTrajectory">
+        <id property="id" column="id"/>
+        <result property="personId" column="person_id"/>
+        <result property="title" column="title"/>
+        <result property="content" column="content"/>
+        <result property="recordTime" column="record_time"/>
+    </resultMap>
+
+    <sql id="selectTravelTrajectoryVo">
+        SELECT id, person_id, title, content, record_time
+        FROM t_travel_trajectory
+    </sql>
+
+    <select id="selectTravelTrajectoryById" resultMap="TravelTrajectoryResult">
+        <include refid="selectTravelTrajectoryVo"/>
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectTravelTrajectoryByPersonId" resultMap="TravelTrajectoryResult">
+        <include refid="selectTravelTrajectoryVo"/>
+        WHERE person_id = #{personId}
+    </select>
+
+    <select id="selectTravelTrajectoryByUniqueKey" resultMap="TravelTrajectoryResult">
+        <include refid="selectTravelTrajectoryVo"/>
+        WHERE person_id = #{personId} AND record_time = #{recordTime}
+    </select>
+
+    <insert id="insertTravelTrajectory" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_travel_trajectory (
+            person_id, title, content, record_time
+        ) VALUES (
+                     #{personId}, #{title}, #{content}, #{recordTime}
+                 )
+    </insert>
+    <insert id="insertBatch" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_travel_trajectory (
+        person_id, title, content, record_time
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.personId}, #{item.title}, #{item.content}, #{item.recordTime}
+            )
+        </foreach>
+    </insert>
+    <delete id="deleteByPersonId">
+        DELETE FROM t_travel_trajectory WHERE person_id = #{personId}
+    </delete>
+    <update id="updateTravelTrajectory">
+        UPDATE t_travel_trajectory
+        <set>
+            <if test="personId != null">person_id = #{personId},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="recordTime != null">record_time = #{recordTime},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteTravelTrajectoryByIds">
+        DELETE FROM t_travel_trajectory WHERE id IN
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    <select id="selectByPersonId" resultMap="TravelTrajectoryResult">
+        SELECT *
+        FROM t_travel_trajectory
+        WHERE person_id = #{personId}
+    </select>
+</mapper>

@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.GovernanceMapper">
+    <!-- 数据补全 -->
+    <update id="completeData" parameterType="java.lang.Long">
+        <include refid="completeDataSql"/>
+    </update>
+
+    <!-- 数据规范 -->
+    <update id="standardizeData" parameterType="java.lang.Long">
+        <include refid="standardizeDataSql"/>
+    </update>
+
+    <!-- 数据去重 -->
+    <delete id="deduplicateData" parameterType="java.lang.Long">
+        <include refid="deduplicateDataSql"/>
+    </delete>
+
+    <!-- 异常处理 -->
+    <update id="handleAnomalies" parameterType="java.lang.Long">
+        <include refid="handleAnomaliesSql"/>
+    </update>
+
+    <!-- 数据关联 -->
+    <update id="establishRelationships" parameterType="java.lang.Long">
+        <include refid="establishRelationshipsSql"/>
+    </update>
+
+    <!-- SQL片段 -->
+    <sql id="completeDataSql">
+        UPDATE t_fund_flow AS flow
+            JOIN t_fund_account AS account ON flow.user_account = account.account_no
+            SET
+                flow.user_bank = account.bank_name,
+                flow.user_info = account.account_name
+        WHERE flow.case_id = #{caseId}
+    </sql>
+
+    <sql id="standardizeDataSql">
+        UPDATE t_fund_flow
+        SET
+            transaction_no = TRIM(transaction_no),
+            amount = ROUND(amount, 2),
+            transaction_time = DATE_FORMAT(transaction_time, '%Y-%m-%d %H:%i:%s'),
+            platform = UPPER(platform)
+        WHERE case_id = #{caseId}
+    </sql>
+    <!-- 支付宝用户信息拆分 -->
+    <update id="splitAlipayUserInfo1" parameterType="java.lang.Long">
+        UPDATE t_fund_flow
+        SET user_account = TRIM(SUBSTRING_INDEX(user_info, '(', 1))
+        WHERE case_id = #{caseId}
+        AND platform = 'ALIPAY'
+        AND user_info LIKE '%(%'
+        AND user_info LIKE '%)%'
+        AND (user_account IS NULL OR user_account = '');
+
+
+    </update>
+    <update id="splitAlipayUserInfo2" parameterType="java.lang.Long">
+
+        <!-- 第二步：提取用户名 -->
+        UPDATE t_fund_flow
+        SET user_info = TRIM(SUBSTRING_INDEX(SUBSTRING_INDEX(user_info, '(', -1), ')', 1))
+        WHERE case_id = #{caseId}
+        AND platform = 'ALIPAY'
+        AND user_info LIKE '%(%'
+        AND user_info LIKE '%)%';
+    </update>
+    <sql id="deduplicateDataSql">
+        DELETE FROM t_fund_flow
+        WHERE id IN (
+            SELECT id FROM (
+                               SELECT
+                                   id,
+                                   ROW_NUMBER() OVER (
+                        PARTITION BY
+                            transaction_no,
+                            transaction_time,
+                            amount,
+                            transaction_type,
+                            payer_account,
+                            payee_account
+                        ORDER BY id
+                    ) AS row_num
+                               FROM t_fund_flow
+                               WHERE case_id = #{caseId}
+                           ) t
+            WHERE t.row_num > 1
+        )
+    </sql>
+
+    <sql id="handleAnomaliesSql">
+        UPDATE t_fund_flow
+        SET
+            status = CASE
+                         WHEN amount = 0 THEN '零金额交易'
+                         WHEN amount > 1000000 THEN '大额交易'
+                         WHEN transaction_time > NOW() THEN '未来交易'
+                         ELSE '正常'
+                END
+        WHERE case_id = #{caseId}
+    </sql>
+
+    <sql id="establishRelationshipsSql">
+        UPDATE t_fund_flow flow
+            LEFT JOIN t_fund_account account ON flow.user_account = account.account_no
+            SET
+                flow.related_account_id = account.id
+        WHERE flow.case_id = #{caseId};
+
+        UPDATE t_fund_flow flow
+            JOIN t_case c ON flow.case_id = c.id
+            SET
+                flow.case_name = c.case_name
+        WHERE flow.case_id = #{caseId};
+    </sql>
+</mapper>

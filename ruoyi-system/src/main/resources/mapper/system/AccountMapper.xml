@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.AccountMapper">
+    <resultMap id="AccountResult" type="Account">
+        <id property="id" column="id"/>
+        <result property="caseId" column="case_id"/>
+        <result property="platform" column="platform"/>
+        <result property="accountNo" column="account_no"/>
+        <result property="accountName" column="account_name"/>
+        <result property="accountType" column="account_type"/>
+        <result property="bankName" column="bank_name"/> <!-- 新增：银行名称 -->
+        <result property="status" column="status"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="openDate" column="open_date"/>
+    </resultMap>
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO t_fund_account ( <!-- 修改表名 -->
+        case_id,
+        platform,
+        account_no,
+        account_name,
+        account_type,
+        bank_name, <!-- 新增字段 -->
+        status,
+        create_by,
+        create_time,
+        open_date
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.caseId},
+            #{item.platform},
+            #{item.accountNo},
+            #{item.accountName},
+            #{item.accountType},
+            #{item.bankName}, <!-- 新增字段 -->
+            #{item.status},
+            #{item.createBy},
+            #{item.createTime},
+            #{item.openDate}
+            )
+        </foreach>
+    </insert>
+    <select id="findByAccountNumber" resultMap="AccountResult">
+        SELECT
+            *
+        FROM t_fund_account
+        WHERE account_no = #{accountNumber}
+    </select>
+</mapper>

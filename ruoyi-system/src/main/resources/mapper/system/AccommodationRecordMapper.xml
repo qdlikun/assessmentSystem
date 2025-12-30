@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.AccommodationRecordMapper">
+
+    <resultMap id="AccommodationRecordResult" type="AccommodationRecord">
+        <id     property="id"        column="id"       />
+        <result property="personId"      column="person_id"      />
+        <result property="guestName"      column="guest_name"      />
+        <result property="idCard"    column="id_card"    />
+        <result property="documentNumber"    column="document_number"    />
+        <result property="checkInTime"    column="check_in_time"    />
+        <result property="checkOutTime"    column="check_out_time"    />
+        <result property="hotelName"    column="hotel_name"    />
+        <result property="roomNumber"    column="room_number"    />
+        <result property="hotelRegion"    column="hotel_region"    />
+        <result property="hotelAddress"    column="hotel_address"    />
+        <result property="stayDays"    column="stay_days"    />
+        <result property="roomRate"    column="room_rate"    />
+        <result property="totalAmount"    column="total_amount"    />
+        <result property="paymentMethod"    column="payment_method"    />
+        <result property="hotelPhone"    column="hotel_phone"    />
+        <result property="hotelManager"    column="hotel_manager"    />
+        <result property="registrationStaff"    column="registration_staff"    />
+        <result property="guestCount"    column="guest_count"    />
+        <result property="guestNationality"    column="guest_nationality"    />
+        <result property="purposeOfStay"    column="purpose_of_stay"    />
+        <result property="remark"    column="remark"    />
+        <result property="status"    column="status"    />
+        <result property="createdAt"    column="created_at"    />
+        <result property="updateTime"    column="update_time"    />
+    </resultMap>
+
+    <insert id="insertBatch">
+        INSERT INTO t_accommodation_record (
+        person_id,
+        guest_name,
+        id_card,
+        document_number,
+        check_in_time,
+        check_out_time,
+        hotel_name,
+        room_number,
+        hotel_region,
+        hotel_address,
+        stay_days,
+        room_rate,
+        total_amount,
+        payment_method,
+        hotel_phone,
+        hotel_manager,
+        registration_staff,
+        guest_count,
+        guest_nationality,
+        purpose_of_stay,
+        remark,
+        status,
+        update_time
+        ) VALUES
+        <foreach item="item" collection="list" separator=",">
+            (
+            #{item.personId},
+            #{item.guestName},
+            #{item.idCard},
+            #{item.documentNumber},
+            #{item.checkInTime},
+            #{item.checkOutTime},
+            #{item.hotelName},
+            #{item.roomNumber},
+            #{item.hotelRegion},
+            #{item.hotelAddress},
+            #{item.stayDays},
+            #{item.roomRate},
+            #{item.totalAmount},
+            #{item.paymentMethod},
+            #{item.hotelPhone},
+            #{item.hotelManager},
+            #{item.registrationStaff},
+            #{item.guestCount},
+            #{item.guestNationality},
+            #{item.purposeOfStay},
+            #{item.remark},
+            #{item.status},
+            #{item.updateTime}
+            )
+        </foreach>
+    </insert>
+    <delete id="deleteByPersonId">
+        DELETE FROM t_accommodation_record WHERE person_id = #{personId}
+    </delete>
+    <select id="selectByPersonId" resultMap="AccommodationRecordResult">
+        SELECT *
+        FROM t_accommodation_record
+        WHERE person_id = #{personId}
+    </select>
+</mapper>

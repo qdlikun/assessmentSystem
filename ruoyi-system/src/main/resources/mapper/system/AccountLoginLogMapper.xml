@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.AccountLoginLogMapper">
+    <resultMap id="AccountLoginLogMap" type="com.ruoyi.system.domain.AccountLoginLog">
+        <!-- 主键 -->
+        <id property="logId" column="log_id" jdbcType="BIGINT"/>
+
+        <!-- 基本字段 -->
+        <result property="userAccount" column="user_account" jdbcType="VARCHAR"/>
+        <result property="fundAccount" column="fund_account" jdbcType="VARCHAR"/>
+        <result property="loginTime" column="login_time" jdbcType="TIMESTAMP"/>
+        <result property="ipAddress" column="ip_address" jdbcType="VARCHAR"/>
+        <result property="deviceInfo" column="device_info" jdbcType="VARCHAR"/>
+        <result property="loginResult" column="login_result" jdbcType="TINYINT"/>
+
+        <!-- 地理位置信息 -->
+        <result property="country" column="country" jdbcType="VARCHAR"/>
+        <result property="province" column="province" jdbcType="VARCHAR"/>
+        <result property="city" column="city" jdbcType="VARCHAR"/>
+        <result property="isp" column="isp" jdbcType="VARCHAR"/>
+
+        <!-- 关联信息 -->
+        <result property="caseId" column="case_id" jdbcType="BIGINT"/>
+        <result property="platform" column="platform" jdbcType="VARCHAR"/>
+
+        <!-- 审计字段 -->
+        <result property="createBy" column="create_by" jdbcType="VARCHAR"/>
+        <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+    </resultMap>
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO t_account_login_log (
+
+        user_account,
+        fund_account,
+        login_time,
+        ip_address,
+        device_info,
+        login_result,
+        country,
+        province,
+        city,
+        isp,
+        case_id,
+        platform,
+        create_by,
+        create_time
+        ) VALUES
+        <foreach collection="list" item="log" separator=",">
+            (
+
+            #{log.userAccount},
+            #{log.fundAccount},
+            #{log.loginTime},
+            #{log.ipAddress},
+            #{log.deviceInfo},
+            #{log.loginResult},
+            #{log.country},
+            #{log.province},
+            #{log.city},
+            #{log.isp},
+            #{log.caseId},
+            #{log.platform},
+            #{log.createBy},
+            #{log.createTime}
+            )
+        </foreach>
+    </insert>
+    <select id="selectUnprocessedIpRecords" resultType="com.ruoyi.system.domain.AccountLoginLog">
+        SELECT log_id, ip_address
+        FROM t_account_login_log
+        WHERE (country IS NULL OR country = '')
+        AND ip_address IS NOT NULL
+        AND ip_address != ''
+        ORDER BY login_time DESC
+        LIMIT 10000  <!-- 每次处理最多10000条 -->
+    </select>
+
+    <!-- 更新登录记录的地理信息 -->
+    <update id="updateLoginLog" parameterType="com.ruoyi.system.domain.AccountLoginLog">
+        UPDATE t_account_login_log
+        <set>
+            <if test="country != null">country = #{country},</if>
+            <if test="province != null">province = #{province},</if>
+            <if test="city != null">city = #{city},</if>
+            <if test="isp != null">isp = #{isp}</if>
+        </set>
+        WHERE log_id = #{logId}
+    </update>
+    <!-- 获取未处理的唯一IP地址 -->
+    <select id="selectDistinctUnprocessedIps" resultType="String">
+        SELECT DISTINCT ip_address
+        FROM t_account_login_log
+        WHERE (country IS NULL OR country = '')
+        AND ip_address IS NOT NULL
+        AND ip_address != ''
+        ORDER BY ip_address
+        LIMIT 1000  <!-- 每次处理最多1000个唯一IP -->
+    </select>
+    <select id="selectDistinctUnprocessedIpsWithCount" resultType="java.util.HashMap">
+        SELECT
+            ip_address as ipAddress,
+            COUNT(*) as recordCount
+        FROM t_account_login_log
+        WHERE (country IS NULL OR country = '')
+          AND ip_address IS NOT NULL
+          AND ip_address != ''
+          AND ip_address NOT LIKE '%:%'
+        GROUP BY ip_address
+    </select>
+    <!-- 按IP更新所有相关记录 -->
+    <update id="updateGeoInfoByIp">
+        UPDATE t_account_login_log
+        SET
+            country = #{country},
+            province = #{province},
+            city = #{city},
+            isp = #{isp}
+        WHERE ip_address = #{ipAddress}
+          AND (country IS NULL OR country = '')
+    </update>
+
+    <!-- 根据IP地址更新所有相关记录 -->
+    <update id="batchUpdateGeoInfoByIp">
+        UPDATE t_account_login_log
+        SET
+            country = #{country},
+            province = #{province},
+            city = #{city},
+            isp = #{isp}
+        WHERE ip_address = #{ipAddress}
+          AND (country IS NULL OR country = '')
+    </update>
+
+    <!-- 获取需要更新的记录ID列表（用于验证） -->
+    <select id="selectIdsByIp" resultType="Long">
+        SELECT log_id
+        FROM t_account_login_log
+        WHERE ip_address = #{ipAddress}
+          AND (country IS NULL OR country = '')
+    </select>
+    <select id="selectUnprocessedLogs" resultType="AccountLoginLog">
+        SELECT log_id, ip_address
+        FROM t_account_login_log
+        WHERE (country IS NULL OR country = '')
+          AND ip_address IS NOT NULL
+          AND ip_address != ''
+    </select>
+    <update id="batchUpdateGeoInfo" parameterType="java.util.List">
+        <foreach collection="list" item="log" separator=";">
+            UPDATE t_account_login_log
+            SET
+            country = #{log.country},
+            province = #{log.province},
+            city = #{log.city},
+            isp = #{log.isp}
+            WHERE log_id = #{log.logId}
+        </foreach>
+    </update>
+    <!-- 以下是IP分析的SQL语句
+     IP分析概览 -->
+    <select id="selectIpOverview" resultType="com.ruoyi.system.domain.vo.IpOverviewVO">
+        SELECT
+        COUNT(*) AS totalLogins,
+        COUNT(DISTINCT CONCAT(country, province, city)) AS distinctCities,
+        COUNT(DISTINCT CASE WHEN country != '中国' THEN ip_address END) AS foreignIps,
+        COUNT(DISTINCT CASE WHEN province != first_province THEN log_id END) AS crossProvinceLogins
+        FROM (
+        SELECT
+        *,
+        FIRST_VALUE(province) OVER (PARTITION BY fund_account ORDER BY login_time) AS first_province
+        FROM t_account_login_log
+        WHERE
+
+        user_account = #{accountId}  <!-- 修正：user_account 对应 accountId -->
+        <if test="userId != null and userId != ''">
+            AND fund_account = #{userId}  <!-- 修正：fund_account 对应 userId -->
+        </if>
+        AND login_time BETWEEN #{startTime} AND #{endTime}
+        AND ip_address NOT LIKE '%:%'  <!-- 排除IPv6地址 -->
+        ) t
+    </select>
+
+    <!-- IP关联分析 -->
+    <select id="selectIpAssociations_old" resultType="com.ruoyi.system.domain.vo.IpAssociationVO">
+        SELECT
+        ip_address AS ipAddress,
+        CONCAT(country, province, city) AS location,
+        COUNT(*) AS loginCount,
+        COUNT(DISTINCT fund_account) AS sharedAccountCount,  <!-- 修正：fund_account 对应 userId -->
+        GROUP_CONCAT(DISTINCT fund_account) AS sharedAccounts  <!-- 修正：fund_account 对应 userId -->
+        FROM t_account_login_log
+        WHERE ip_address IN (
+        SELECT ip_address
+        FROM t_account_login_log
+        WHERE user_account = #{accountId}  <!-- 修正：user_account 对应 accountId -->
+        <if test="userId != null and userId != ''">
+            AND fund_account = #{userId}  <!-- 修正：fund_account 对应 userId -->
+        </if>
+        AND ip_address NOT LIKE '%:%'
+        AND login_time BETWEEN #{startTime} AND #{endTime}
+        )
+        AND login_time BETWEEN #{startTime} AND #{endTime}
+        GROUP BY ip_address, country, province, city
+        HAVING COUNT(DISTINCT fund_account) >= #{minSharedAccounts}  <!-- 修正：fund_account 对应 userId -->
+        ORDER BY sharedAccountCount DESC
+    </select>
+    <select id="selectIpAssociations" resultType="com.ruoyi.system.domain.vo.IpAssociationVO">
+        SELECT
+            ip_address AS ipAddress,
+            CONCAT(country, province, city) AS location,
+            COUNT(*) AS loginCount,
+            COUNT(DISTINCT user_account) AS sharedAccountCount,
+            GROUP_CONCAT(DISTINCT CONCAT(fund_account, '(', user_account, ')')) AS sharedAccounts,
+            -- 额外显示对应的人名信息（供参考）
+            GROUP_CONCAT(DISTINCT fund_account) AS relatedUserNames
+        FROM t_account_login_log
+        WHERE ip_address IN (
+            SELECT ip_address
+            FROM t_account_login_log
+            WHERE user_account = #{accountId}
+              AND ip_address NOT LIKE '%:%'
+              AND login_time BETWEEN #{startTime} AND #{endTime}
+        )
+          AND login_time BETWEEN #{startTime} AND #{endTime}
+        GROUP BY ip_address, country, province, city
+        HAVING COUNT(DISTINCT user_account) >= #{minSharedAccounts}
+        ORDER BY sharedAccountCount DESC
+    </select>
+
+    <!-- 共享账户详情 -->
+    <select id="selectSharedAccountDetails" resultType="com.ruoyi.system.domain.vo.SharedAccountDetailVO">
+        SELECT
+            fund_account AS userAccount,
+            '关联账户' AS accountType,
+            COUNT(*) AS loginCount,
+            MIN(login_time) AS firstLoginTime
+        FROM t_account_login_log
+        WHERE ip_address = #{ipAddress}
+          AND ip_address NOT LIKE '%:%'
+          AND login_time BETWEEN #{startTime} AND #{endTime}
+        GROUP BY fund_account
+    </select>
+
+    <!-- 风险IP列表 -->
+    <select id="selectRiskIps" resultType="com.ruoyi.system.domain.vo.RiskIpVO">
+        SELECT
+        ip_address AS ipAddress,
+        CONCAT(country, province, city) AS location,
+        CASE
+        WHEN country != '中国' THEN '境外IP'
+        WHEN isp LIKE '%代理%' THEN '代理IP'
+        WHEN isp LIKE '%IDC%' THEN 'IDC机房IP'
+        ELSE '普通IP'
+        END AS riskType,
+        CASE
+        WHEN country != '中国' THEN country
+        WHEN isp LIKE '%代理%' THEN isp
+        WHEN isp LIKE '%IDC%' THEN isp
+        ELSE '低风险'
+        END AS riskTag,
+        COUNT(*) AS loginCount
+        FROM t_account_login_log
+        WHERE user_account = #{accountId}  <!-- 修正：user_account 对应 accountId -->
+        <if test="userId != null and userId != ''">
+            AND fund_account = #{userId}  <!-- 修正：fund_account 对应 userId -->
+        </if>
+        AND login_time BETWEEN #{startTime} AND #{endTime}
+        AND ip_address NOT LIKE '%:%'
+        GROUP BY ip_address, country, province, city, isp
+        HAVING riskType != '普通IP'
+        ORDER BY loginCount DESC
+    </select>
+
+    <!-- IP分析明细数据 -->
+    <select id="selectIpDetails" resultMap="AccountLoginLogMap">
+        SELECT *
+        FROM t_account_login_log
+        WHERE user_account = #{accountId}  <!-- 修正：user_account 对应 accountId -->
+        <if test="userId != null and userId != ''">
+            AND fund_account = #{userId}  <!-- 修正：fund_account 对应 userId -->
+        </if>
+        AND login_time BETWEEN #{startTime} AND #{endTime}
+        AND ip_address NOT LIKE '%:%'
+        ORDER BY login_time DESC
+    </select>
+
+    <!-- 地域分布查询 -->
+    <select id="selectGeoDistribution" resultType="com.ruoyi.system.domain.vo.GeoDistributionVO">
+        SELECT
+        province,
+        city,
+        COUNT(*) AS loginCount
+        FROM t_account_login_log
+        WHERE user_account = #{accountId}  <!-- 修正：user_account 对应 accountId -->
+        <if test="userId != null and userId != ''">
+            AND fund_account = #{userId}  <!-- 修正：fund_account 对应 userId -->
+        </if>
+        AND login_time BETWEEN #{startTime} AND #{endTime}
+        AND ip_address NOT LIKE '%:%'
+        AND province IS NOT NULL   -- 添加省份不为空
+        AND province != ''         -- 添加省份不为空字符串
+        AND city IS NOT NULL        -- 添加城市不为空
+        AND city != ''              -- 添加城市不为空字符串
+        GROUP BY province, city
+        ORDER BY loginCount DESC
+    </select>
+
+</mapper>

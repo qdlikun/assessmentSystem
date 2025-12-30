@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.FundAnalysisMapper">
+
+    <select id="selectUserAccountData" parameterType="String" resultType="java.util.Map">
+        SELECT
+        COALESCE(NULLIF(TRIM(user_info), ''), '未知用户') AS user_name,
+        user_account
+        FROM t_fund_flow
+        WHERE user_info IS NOT NULL AND user_info != ''
+        <if test="caseId != null and caseId != ''">
+            AND case_id = #{caseId}
+        </if>
+        GROUP BY user_info, user_account
+        ORDER BY user_info, user_account
+    </select>
+
+</mapper>

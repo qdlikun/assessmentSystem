@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.CompanyInfoMapper">
+    <resultMap id="CompanyInfoResult" type="CompanyInfo">
+        <id property="id" column="id"/>
+        <result property="personId" column="person_id"/>
+        <result property="name" column="name"/>
+        <result property="idCard" column="id_card"/>
+        <result property="companyName" column="company_name"/>
+        <result property="companyType" column="company_type"/>
+        <result property="registrationDate" column="registration_date"/>
+        <result property="administrativeDivision" column="administrative_division"/>
+        <result property="businessScope" column="business_scope"/>
+        <result property="organizationCode" column="organization_code"/>
+        <result property="registrationDateOrg" column="registration_date_org"/>
+        <result property="newEconomicSector" column="new_economic_sector"/>
+        <result property="commonDocuments" column="common_documents"/>
+        <result property="cancellationDate" column="cancellation_date"/>
+        <result property="postalCode" column="postal_code"/>
+        <result property="companyAddress" column="company_address"/>
+        <result property="economicType" column="economic_type"/>
+        <result property="inspectionPeriod" column="inspection_period"/>
+        <result property="inspectionDate" column="inspection_date"/>
+        <result property="changeDate" column="change_date"/>
+    </resultMap>
+
+    <sql id="selectCompanyInfoVo">
+        SELECT id, person_id, name, id_card, company_name, company_type, registration_date,
+               administrative_division, business_scope, organization_code, registration_date_org,
+               new_economic_sector, common_documents, cancellation_date, postal_code, company_address,
+               economic_type, inspection_period, inspection_date, change_date
+        FROM t_company_info
+    </sql>
+
+    <select id="selectCompanyInfoById" resultMap="CompanyInfoResult">
+        <include refid="selectCompanyInfoVo"/>
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectCompanyInfoByPersonId" resultMap="CompanyInfoResult">
+        <include refid="selectCompanyInfoVo"/>
+        WHERE person_id = #{personId}
+    </select>
+
+    <select id="selectCompanyInfoByCode" resultMap="CompanyInfoResult">
+        <include refid="selectCompanyInfoVo"/>
+        WHERE organization_code = #{organizationCode}
+    </select>
+
+    <insert id="insertCompanyInfo" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_company_info (
+            person_id, name, id_card, company_name, company_type, registration_date,
+            administrative_division, business_scope, organization_code, registration_date_org,
+            new_economic_sector, common_documents, cancellation_date, postal_code, company_address,
+            economic_type, inspection_period, inspection_date, change_date
+        ) VALUES (
+                     #{personId}, #{name}, #{idCard}, #{companyName}, #{companyType}, #{registrationDate},
+                     #{administrativeDivision}, #{businessScope}, #{organizationCode}, #{registrationDateOrg},
+                     #{newEconomicSector}, #{commonDocuments}, #{cancellationDate}, #{postalCode}, #{companyAddress},
+                     #{economicType}, #{inspectionPeriod}, #{inspectionDate}, #{changeDate}
+                 )
+    </insert>
+    <insert id="insertBatch" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_company_info (
+        person_id, name, id_card, company_name, company_type, registration_date,
+        administrative_division, business_scope, organization_code, registration_date_org,
+        new_economic_sector, common_documents, cancellation_date, postal_code, company_address,
+        economic_type, inspection_period, inspection_date, change_date
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.personId}, #{item.name}, #{item.idCard}, #{item.companyName}, #{item.companyType},
+            #{item.registrationDate}, #{item.administrativeDivision}, #{item.businessScope},
+            #{item.organizationCode}, #{item.registrationDateOrg}, #{item.newEconomicSector},
+            #{item.commonDocuments}, #{item.cancellationDate}, #{item.postalCode}, #{item.companyAddress},
+            #{item.economicType}, #{item.inspectionPeriod}, #{item.inspectionDate}, #{item.changeDate}
+            )
+        </foreach>
+    </insert>
+    <delete id="deleteByPersonId">
+        DELETE FROM t_company_info WHERE person_id = #{personId}
+    </delete>
+    <update id="updateCompanyInfo">
+        UPDATE t_company_info
+        <set>
+            <if test="personId != null">person_id = #{personId},</if>
+            <if test="name != null">name = #{name},</if>
+            <if test="idCard != null">id_card = #{idCard},</if>
+            <if test="companyName != null">company_name = #{companyName},</if>
+            <if test="companyType != null">company_type = #{companyType},</if>
+            <if test="registrationDate != null">registration_date = #{registrationDate},</if>
+            <if test="administrativeDivision != null">administrative_division = #{administrativeDivision},</if>
+            <if test="businessScope != null">business_scope = #{businessScope},</if>
+            <if test="organizationCode != null">organization_code = #{organizationCode},</if>
+            <if test="registrationDateOrg != null">registration_date_org = #{registrationDateOrg},</if>
+            <if test="newEconomicSector != null">new_economic_sector = #{newEconomicSector},</if>
+            <if test="commonDocuments != null">common_documents = #{commonDocuments},</if>
+            <if test="cancellationDate != null">cancellation_date = #{cancellationDate},</if>
+            <if test="postalCode != null">postal_code = #{postalCode},</if>
+            <if test="companyAddress != null">company_address = #{companyAddress},</if>
+            <if test="economicType != null">economic_type = #{economicType},</if>
+            <if test="inspectionPeriod != null">inspection_period = #{inspectionPeriod},</if>
+            <if test="inspectionDate != null">inspection_date = #{inspectionDate},</if>
+            <if test="changeDate != null">change_date = #{changeDate},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteCompanyInfoByIds">
+        DELETE FROM t_company_info WHERE id IN
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    <select id="selectByPersonId" resultMap="CompanyInfoResult">
+        SELECT *
+        FROM t_company_info
+        WHERE person_id = #{personId}
+    </select>
+</mapper>

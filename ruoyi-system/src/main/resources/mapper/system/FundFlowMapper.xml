@@ -1,0 +1,409 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.FundFlowMapper">
+    <resultMap id="FundFlowResult" type="FundFlow">
+        <id property="id" column="id"/>
+        <result property="caseId" column="case_id"/>
+        <result property="platform" column="platform"/>
+        <result property="transactionNo" column="transaction_no"/>
+        <result property="merchantOrderNo" column="merchant_order_no"/>
+        <result property="createTime" column="create_time"/>
+        <result property="paymentTime" column="payment_time"/>
+        <result property="modifyTime" column="modify_time"/>
+        <result property="source" column="source"/>
+        <result property="type" column="type"/>
+        <result property="userInfo" column="user_info"/>
+        <result property="userAccount" column="user_account"/>
+        <result property="userBank" column="user_bank"/>
+        <result property="counterpartyInfo" column="counterparty_info"/>
+        <result property="counterpartyAccount" column="counterparty_account"/>
+        <result property="counterpartyBank" column="counterparty_bank"/>
+        <result property="productName" column="product_name"/>
+        <result property="amount" column="amount"/>
+        <result property="direction" column="direction"/>
+        <result property="status" column="status"/>
+        <result property="paymentMethod" column="payment_method"/>
+        <result property="consumptionName" column="consumption_name"/>
+        <result property="settlementNo" column="settlement_no"/>
+        <result property="remark" column="remark"/>
+        <result property="referenceData" column="reference_data"/>
+    </resultMap>
+    <resultMap id="FullFieldResult" type="java.util.HashMap">
+        <result column="id" property="id" javaType="java.lang.Long"/>
+        <result column="case_id" property="caseId" javaType="java.lang.Long"/>
+        <result column="platform" property="platform" javaType="java.lang.String"/>
+        <result column="transaction_no" property="transactionNo" javaType="java.lang.String"/>
+        <result column="merchant_order极" property="merchantOrderNo" javaType="java.lang.String"/>
+        <result column="create_time" property="createTime" javaType="java.util.Date"/>
+        <result column="modify_time" property="modifyTime" javaType="java.util.Date"/>
+        <result column="source" property="source" javaType="java.lang.String"/>
+        <result column="type" property="type" javaType="java.lang.String"/>
+        <result column="user_info" property="userInfo" javaType="java.lang.String"/>
+        <result column="user_account" property="userAccount" javaType="java.lang.String"/>
+        <result column="user_bank" property="userBank" javaType="java.lang.String"/>
+        <result column="counterparty_info" property="counterpartyInfo" javaType="java.lang.String"/>
+        <result column="counterparty_account" property="counterpartyAccount" javaType="java.lang.String"/>
+        <result column="counterparty_bank" property="counterpartyBank" javaType="java.lang.String"/>
+        <result column="product_name" property="productName" javaType="java.lang.String"/>
+        <result column="amount" property="amount" javaType="java.math.BigDecimal"/>
+        <result column="direction" property="direction" javaType="java.lang.String"/>
+        <result column="payment_method" property="paymentMethod" javaType="java.lang.String"/>
+        <result column="settlement_no" property="settlementNo" javaType="java.lang.String"/>
+        <result column="consumption_name" property="consumptionName" javaType="java.lang.String"/>
+        <result column="remark" property="remark" javaType="java.lang.String"/>
+        <result column="reference_data" property="referenceData" javaType="java.lang.String"/>
+    </resultMap>
+    <!-- 批量查询已存在的交易单号 -->
+    <select id="selectExistingTransactionNos" resultType="java.lang.String">
+        SELECT transaction_no
+        FROM fund_flow
+        WHERE case_id = #{caseId}
+        AND transaction_no IN
+        <foreach item="no" collection="transactionNos"
+                 open="(" separator="," close=")">
+            #{no}
+        </foreach>
+    </select>
+
+    <!-- 批量插入资金流水 -->
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO t_fund_flow (
+        case_id, platform, transaction_no, merchant_order_no, create_time, payment_time, modify_time,
+        source, type, user_info, user_account, user_bank, counterparty_info, counterparty_account,
+        counterparty_bank, product_name, amount, direction, status, payment_method, settlement_no,
+        consumption_name, remark, reference_data
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.caseId}, #{item.platform}, #{item.transactionNo}, #{item.merchantOrderNo},
+            #{item.createTime}, #{item.paymentTime}, #{item.modifyTime},
+            #{item.source}, #{item.type}, #{item.userInfo}, #{item.userAccount}, #{item.userBank},
+            #{item.counterpartyInfo}, #{item.counterpartyAccount}, #{item.counterpartyBank},
+            #{item.productName}, #{item.amount}, #{item.direction}, #{item.status},
+            #{item.paymentMethod}, #{item.settlementNo}, #{item.consumptionName},
+            #{item.remark}, #{item.referenceData}
+            )
+        </foreach>
+    </insert>
+    <insert id="insertFundFlow" parameterType="FundFlow" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_fund_flow (
+            case_id, platform, transaction_no, merchant_order_no, create_time, payment_time, modify_time,
+            source, type, user_info,user_account,user_bank, counterparty_info,counterparty_account,counterparty_bank, product_name, amount, direction, status,
+            payment_method, settlement_no, consumption_name,remark, reference_data
+        ) VALUES (
+                     #{caseId}, #{platform}, #{transactionNo}, #{merchantOrderNo}, #{createTime}, #{paymentTime}, #{modifyTime},
+                     #{source}, #{type}, #{userInfo},#{userAccount},#{userBank},#{counterpartyInfo},#{counterpartyAccount},#{counterpartyBank},#{productName}, #{amount}, #{direction}, #{status},
+                     #{paymentMethod}, #{settlementNo},#{consumptionName}, #{remark}, #{referenceData}
+                 )
+    </insert>
+
+    <select id="selectByTransactionNo" resultMap="FundFlowResult">
+        SELECT * FROM t_fund_flow
+        WHERE transaction_no = #{transactionNo} AND case_id = #{caseId}
+            LIMIT 1
+    </select>
+    <!-- 统计案件记录数 -->
+    <select id="countByCaseId" parameterType="Long" resultType="int">
+        SELECT COUNT(*) FROM t_fund_flow WHERE case_id = #{caseId}
+    </select>
+
+    <!-- 查询所有交易单号 -->
+    <select id="selectAllTransactionNosByCaseId" parameterType="Long" resultType="String">
+        SELECT transaction_no FROM t_fund_flow WHERE case_id = #{caseId}
+    </select>
+    <!--以下是流水统计-->
+    <sql id="selectFundFlowVo">
+        select id, case_id, platform, transaction_no, merchant_order_no, create_time, payment_time, modify_time, source, type, user_info, user_account, user_bank, counterparty_info, counterparty_account, counterparty_bank, product_name, amount, direction, status, payment_method, settlement_no, consumption_name, remark, reference_data from t_fund_flow
+    </sql>
+
+    <select id="selectFundFlowList" parameterType="FundFlow" resultMap="FundFlowResult">
+        <include refid="selectFundFlowVo"/>
+        <where>
+            <if test="caseId != null "> and case_id = #{caseId}</if>
+            <if test="platform != null  and platform != ''"> and platform = #{platform}</if>
+            <if test="transactionNo != null  and transactionNo != ''"> and transaction_no like concat('%', #{transactionNo}, '%')</if>
+            <if test="userInfo != null  and userInfo != ''"> and user_info like concat('%', #{userInfo}, '%')</if>
+            <if test="direction != null  and direction != ''"> and direction = #{direction}</if>
+            <if test="paymentTime != null "> and payment_time = #{paymentTime}</if>
+        </where>
+        order by payment_time desc
+    </select>
+
+    <!-- 根据条件查询资金流水 -->
+    <select id="selectFundFlowsByCondition" resultMap="FundFlowResult">
+        <include refid="selectFundFlowVo"/>
+        WHERE case_id = #{caseId}
+        <if test="userInfos != null and userInfos.size() > 0">
+            AND user_info IN
+            <foreach collection="userInfos" item="userInfo" open="(" separator="," close=")">
+                #{userInfo}
+            </foreach>
+        </if>
+        <if test="userAccounts != null and userAccounts.size() > 0">
+            AND user_account IN
+            <foreach collection="userAccounts" item="userAccount" open="(" separator="," close=")">
+                #{userAccount}
+            </foreach>
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND payment_time >= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND payment_time &lt;= #{endDate}
+        </if>
+        ORDER BY payment_time DESC
+    </select>
+
+    <!-- 获取用户统计信息 -->
+    <select id="selectUserStatistics" resultType="java.util.HashMap">
+        SELECT
+        COUNT(DISTINCT user_info) as userCount,
+        COUNT(DISTINCT user_account) as accountCount,
+        COUNT(*) as totalTransactions
+        FROM t_fund_flow
+        WHERE case_id = #{caseId}
+        <if test="userInfos != null and userInfos.size() > 0">
+            AND user_info IN
+            <foreach collection="userInfos" item="userInfo" open="(" separator="," close=")">
+                #{userInfo}
+            </foreach>
+        </if>
+        <if test="userAccounts != null and userAccounts.size() > 0">
+            AND user_account IN
+            <foreach collection="userAccounts" item="userAccount" open="(" separator="," close=")">
+                #{userAccount}
+            </foreach>
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND payment_time >= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND payment_time &lt;= #{endDate}
+        </if>
+    </select>
+
+    <!-- 获取资金流向统计 -->
+    <select id="selectFundFlowStatistics" resultType="java.util.HashMap">
+        SELECT
+        COALESCE(SUM(CASE WHEN direction = '收' THEN amount ELSE 0 END), 0) as inflowTotal,
+        COALESCE(SUM(CASE WHEN direction = '付' THEN amount ELSE 0 END), 0) as outflowTotal,
+        COALESCE(SUM(CASE WHEN direction = '收' THEN amount ELSE -amount END), 0) as netInflow
+        FROM t_fund_flow
+        WHERE case_id = #{caseId}
+        <if test="userInfos != null and userInfos.size() > 0">
+            AND user_info IN
+            <foreach collection="userInfos" item="userInfo" open="(" separator="," close=")">
+                #{userInfo}
+            </foreach>
+        </if>
+        <if test="userAccounts != null and userAccounts.size() > 0">
+            AND user_account IN
+            <foreach collection="userAccounts" item="userAccount" open="(" separator="," close=")">
+                #{userAccount}
+            </foreach>
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND payment_time >= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND payment_time &lt;= #{endDate}
+        </if>
+    </select>
+
+    <!-- 获取流入前十名对手方 -->
+    <select id="selectTopInflows" resultType="java.util.HashMap">
+        SELECT
+        counterparty_info as name,
+        SUM(amount) as amount
+        FROM t_fund_flow
+        WHERE case_id = #{caseId} AND direction = '收'
+        <if test="userInfos != null and userInfos.size() > 0">
+            AND user_info IN
+            <foreach collection="userInfos" item="userInfo" open="(" separator="," close=")">
+                #{userInfo}
+            </foreach>
+        </if>
+        <if test="userAccounts != null and userAccounts.size() > 0">
+            AND user_account IN
+            <foreach collection="userAccounts" item="userAccount" open="(" separator="," close=")">
+                #{userAccount}
+            </foreach>
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND payment_time >= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND payment_time &lt;= #{endDate}
+        </if>
+        GROUP BY counterparty_info
+        ORDER BY amount DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 获取流出前十名对手方 -->
+    <select id="selectTopOutflows" resultType="java.util.HashMap">
+        SELECT
+        counterparty_info as name,
+        SUM(amount) as amount
+        FROM t_fund_flow
+        WHERE case_id = #{caseId} AND direction = '付'
+        <if test="userInfos != null and userInfos.size() > 0">
+            AND user_info IN
+            <foreach collection="userInfos" item="userInfo" open="(" separator="," close=")">
+                #{userInfo}
+            </foreach>
+        </if>
+        <if test="userAccounts != null and userAccounts.size() > 0">
+            AND user_account IN
+            <foreach collection="userAccounts" item="userAccount" open="(" separator="," close=")">
+                #{userAccount}
+            </foreach>
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND payment_time >= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND payment_time &lt;= #{endDate}
+        </if>
+        GROUP BY counterparty_info
+        ORDER BY amount DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 获取大额流出对手统计 -->
+    <select id="selectLargeOutflows" resultType="java.util.HashMap">
+        SELECT
+        counterparty_info as counterparty,
+        counterparty_bank as bank,
+        counterparty_account as account,
+        COUNT(*) as transactionCount,
+        SUM(amount) as totalAmount,
+        MAX(amount) as maxAmount,
+        <!-- 关键修复：将LocalDateTime转换为字符串 -->
+        MAX(payment_time) as lastDate
+        FROM t_fund_flow
+        WHERE case_id = #{caseId}
+        AND direction = '付'
+
+        <if test="userInfos != null and userInfos.size() > 0">
+            AND user_info IN
+            <foreach collection="userInfos" item="userInfo" open="(" separator="," close=")">
+                #{userInfo}
+            </foreach>
+        </if>
+        <if test="userAccounts != null and userAccounts.size() > 0">
+            AND user_account IN
+            <foreach collection="userAccounts" item="userAccount" open="(" separator="," close=")">
+                #{userAccount}
+            </foreach>
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND payment_time >= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND payment_time &lt;= #{endDate}
+        </if>
+        GROUP BY counterparty_info, counterparty_account
+        <!-- 关键修改：添加总金额过滤条件 -->
+        HAVING SUM(amount) >= #{threshold}
+        ORDER BY totalAmount DESC
+    </select>
+    <select id="selectFullFieldQuery" parameterType="java.util.Map" resultMap="FullFieldResult">
+        SELECT
+        id,
+        case_id,
+        platform,
+        transaction_no,
+        merchant_order_no,
+        create_time,
+        payment_time,
+        modify_time,
+        source,
+        type,
+        user_info,
+        user_account,
+        user_bank,
+        counterparty_info,
+        counterparty_account,
+        counterparty_bank,
+        product_name,
+        amount,
+        direction,
+        payment_method,
+        settlement_no,
+        consumption_name,
+        remark,
+        reference_data
+        FROM t_fund_flow
+        WHERE case_id = #{caseId}
+
+        <if test="startDate != null and startDate != ''">
+            AND payment_time &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND payment_time &lt;= #{endDate}
+        </if>
+
+        <if test="userIds != null and userIds.size() > 0">
+            AND user_info IN
+            <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+                #{userId}
+            </foreach>
+        </if>
+
+        <if test="accountIds != null and accountIds.size() > 0">
+            AND user_account IN
+            <foreach collection="accountIds" item="accountId" open="(" separator="," close=")">
+                #{accountId}
+            </foreach>
+        </if>
+
+        <!-- 使用纯SQL拼接条件 -->
+        <if test="conditions != null and conditions.size() > 0">
+            <foreach collection="conditions" item="condition">
+                AND ${condition.field} ${condition.operator}
+                <if test="condition.operator != 'IS NULL' and condition.operator != 'IS NOT NULL'">
+                    <choose>
+                        <when test="condition.field == 'amount' or condition.field == 'balance'">
+                            CAST(#{condition.value} AS DECIMAL)
+                        </when>
+                        <otherwise>
+                            #{condition.value}
+                        </otherwise>
+                    </choose>
+                </if>
+            </foreach>
+        </if>
+
+        <if test="sortField != null and sortField != ''">
+            ORDER BY ${sortField} ${sortOrder}
+        </if>
+
+    </select>
+
+    <select id="selectUserOptions" parameterType="Long" resultType="java.util.HashMap">
+        SELECT DISTINCT user_info as label, user_info as value
+        FROM t_fund_flow
+        WHERE case_id = #{caseId} AND user_info IS NOT NULL
+    </select>
+
+    <select id="selectAccountOptions" parameterType="Long" resultType="java.util.HashMap">
+        SELECT DISTINCT user_account as label, user_account as value
+        FROM t_fund_flow
+        WHERE case_id = #{caseId} AND user_account IS NOT NULL
+    </select>
+
+    <select id="selectPlatformOptions" parameterType="Long" resultType="java.util.HashMap">
+        SELECT DISTINCT platform as label, platform as value
+        FROM t_fund_flow
+        WHERE case_id = #{caseId} AND platform IS NOT NULL
+    </select>
+    <select id="selectByUserAccountAndTimeRange" resultMap="FundFlowResult">
+        SELECT *
+        FROM t_fund_flow
+        WHERE user_account = #{userAccount}
+          AND payment_time BETWEEN #{startTime} AND #{endTime}
+          AND case_id = #{caseId}
+        ORDER BY payment_time ASC
+    </select>
+</mapper>

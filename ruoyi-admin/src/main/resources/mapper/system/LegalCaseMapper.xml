@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.LegalCaseMapper">
+    
+    <resultMap type="LegalCase" id="LegalCaseResult">
+        <result property="caseId"    column="case_id"    />
+        <result property="caseNumber"    column="case_number"    />
+        <result property="caseName"    column="case_name"    />
+        <result property="caseType"    column="case_type"    />
+        <result property="caseStatus"    column="case_status"    />
+        <result property="filingDate"    column="filing_date"    />
+        <result property="closingDate"    column="closing_date"    />
+        <result property="clientName"    column="client_name"    />
+        <result property="opponentName"    column="opponent_name"    />
+        <result property="caseDescription"    column="case_description"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+    </resultMap>
+
+    <sql id="selectLegalCaseVo">
+        select case_id, case_number, case_name, case_type, case_status, filing_date, closing_date, client_name, opponent_name, case_description, create_by, create_time, update_by, update_time from t_legal_case
+    </sql>
+
+    <select id="selectLegalCaseList" parameterType="LegalCase" resultMap="LegalCaseResult">
+        <include refid="selectLegalCaseVo"/>
+        <where>  
+            <if test="caseNumber != null  and caseNumber != ''"> and case_number = #{caseNumber}</if>
+            <if test="caseName != null  and caseName != ''"> and case_name like concat('%', #{caseName}, '%')</if>
+            <if test="caseType != null  and caseType != ''"> and case_type = #{caseType}</if>
+            <if test="caseStatus != null  and caseStatus != ''"> and case_status = #{caseStatus}</if>
+            <if test="filingDate != null "> and filing_date = #{filingDate}</if>
+            <if test="closingDate != null "> and closing_date = #{closingDate}</if>
+            <if test="clientName != null  and clientName != ''"> and client_name like concat('%', #{clientName}, '%')</if>
+            <if test="opponentName != null  and opponentName != ''"> and opponent_name like concat('%', #{opponentName}, '%')</if>
+            <if test="caseDescription != null  and caseDescription != ''"> and case_description = #{caseDescription}</if>
+        </where>
+    </select>
+    
+    <select id="selectLegalCaseByCaseId" parameterType="Long" resultMap="LegalCaseResult">
+        <include refid="selectLegalCaseVo"/>
+        where case_id = #{caseId}
+    </select>
+
+    <insert id="insertLegalCase" parameterType="LegalCase" useGeneratedKeys="true" keyProperty="caseId">
+        insert into t_legal_case
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="caseNumber != null and caseNumber != ''">case_number,</if>
+            <if test="caseName != null and caseName != ''">case_name,</if>
+            <if test="caseType != null">case_type,</if>
+            <if test="caseStatus != null">case_status,</if>
+            <if test="filingDate != null">filing_date,</if>
+            <if test="closingDate != null">closing_date,</if>
+            <if test="clientName != null">client_name,</if>
+            <if test="opponentName != null">opponent_name,</if>
+            <if test="caseDescription != null">case_description,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="caseNumber != null and caseNumber != ''">#{caseNumber},</if>
+            <if test="caseName != null and caseName != ''">#{caseName},</if>
+            <if test="caseType != null">#{caseType},</if>
+            <if test="caseStatus != null">#{caseStatus},</if>
+            <if test="filingDate != null">#{filingDate},</if>
+            <if test="closingDate != null">#{closingDate},</if>
+            <if test="clientName != null">#{clientName},</if>
+            <if test="opponentName != null">#{opponentName},</if>
+            <if test="caseDescription != null">#{caseDescription},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+         </trim>
+    </insert>
+
+    <update id="updateLegalCase" parameterType="LegalCase">
+        update t_legal_case
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="caseNumber != null and caseNumber != ''">case_number = #{caseNumber},</if>
+            <if test="caseName != null and caseName != ''">case_name = #{caseName},</if>
+            <if test="caseType != null">case_type = #{caseType},</if>
+            <if test="caseStatus != null">case_status = #{caseStatus},</if>
+            <if test="filingDate != null">filing_date = #{filingDate},</if>
+            <if test="closingDate != null">closing_date = #{closingDate},</if>
+            <if test="clientName != null">client_name = #{clientName},</if>
+            <if test="opponentName != null">opponent_name = #{opponentName},</if>
+            <if test="caseDescription != null">case_description = #{caseDescription},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where case_id = #{caseId}
+    </update>
+
+    <delete id="deleteLegalCaseByCaseId" parameterType="Long">
+        delete from t_legal_case where case_id = #{caseId}
+    </delete>
+
+    <delete id="deleteLegalCaseByCaseIds" parameterType="String">
+        delete from t_legal_case where case_id in 
+        <foreach item="caseId" collection="array" open="(" separator="," close=")">
+            #{caseId}
+        </foreach>
+    </delete>
+    <!-- 获取案件总数 -->
+    <select id="getTotalCaseCount" resultType="int">
+        SELECT COUNT(*) FROM t_legal_case
+    </select>
+
+    <!-- 获取进行中案件数量 -->
+    <select id="getInProgressCount" resultType="int">
+        SELECT COUNT(*) FROM t_legal_case WHERE case_status = '0'
+    </select>
+
+    <!-- 获取已完成案件数量 -->
+    <select id="getCompletedCount" resultType="int">
+        SELECT COUNT(*) FROM t_legal_case WHERE case_status = '1'
+    </select>
+
+    <!-- 获取最近案件列表 -->
+    <select id="getRecentCases" parameterType="int" resultMap="LegalCaseResult">
+        <include refid="selectLegalCaseVo"/>
+        ORDER BY create_time DESC
+        LIMIT #{limit}
+    </select>
+</mapper>

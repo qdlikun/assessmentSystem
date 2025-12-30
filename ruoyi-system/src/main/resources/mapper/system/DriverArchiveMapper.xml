@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.DriverArchiveMapper">
+    <resultMap id="DriverArchiveResult" type="DriverArchive">
+        <id property="id" column="id"/>
+        <result property="personId" column="person_id"/>
+        <result property="name" column="name"/>
+        <result property="idCard" column="id_card"/>
+        <result property="gender" column="gender"/>
+        <result property="birthDate" column="birth_date"/>
+        <result property="issuingAuthority" column="issuing_authority"/>
+        <result property="firstIssueDate" column="first_issue_date"/>
+        <result property="permittedVehicleTypes" column="permitted_vehicle_types"/>
+        <result property="documentType" column="document_type"/>
+        <result property="nationality" column="nationality"/>
+        <result property="registeredAddress" column="registered_address"/>
+        <result property="contactAddress" column="contact_address"/>
+        <result property="temporaryResidenceId" column="temporary_residence_id"/>
+        <result property="previousPermittedTypes" column="previous_permitted_types"/>
+        <result property="validityEnd" column="validity_end"/>
+        <result property="validityStart" column="validity_start"/>
+        <result property="licensePeriod" column="license_period"/>
+        <result property="licenseStatus" column="license_status"/>
+        <result property="demeritDate" column="demerit_date"/>
+        <result property="cumulativePoints" column="cumulative_points"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="selectDriverArchiveVo">
+        SELECT id, person_id, name, id_card, gender, birth_date, issuing_authority, first_issue_date,
+               permitted_vehicle_types, document_type, nationality, registered_address, contact_address,
+               temporary_residence_id, previous_permitted_types, validity_end, validity_start, license_period,
+               license_status, demerit_date, cumulative_points, update_time
+        FROM t_driver_archive
+    </sql>
+
+    <select id="selectDriverArchiveById" resultMap="DriverArchiveResult">
+        <include refid="selectDriverArchiveVo"/>
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectDriverArchiveByPersonId" resultMap="DriverArchiveResult">
+        <include refid="selectDriverArchiveVo"/>
+        WHERE person_id = #{personId}
+    </select>
+
+    <select id="selectDriverArchiveByLicense" resultMap="DriverArchiveResult">
+        <include refid="selectDriverArchiveVo"/>
+        WHERE document_number = #{driverLicense}
+    </select>
+
+    <insert id="insertDriverArchive" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_driver_archive (
+            person_id, name, id_card, gender, birth_date, issuing_authority, first_issue_date,
+            permitted_vehicle_types, document_type, nationality, registered_address, contact_address,
+            temporary_residence_id, previous_permitted_types, validity_end, validity_start, license_period,
+            license_status, demerit_date, cumulative_points, update_time
+        ) VALUES (
+                     #{personId}, #{name}, #{idCard}, #{gender}, #{birthDate}, #{issuingAuthority}, #{firstIssueDate},
+                     #{permittedVehicleTypes}, #{documentType}, #{nationality}, #{registeredAddress}, #{contactAddress},
+                     #{temporaryResidenceId}, #{previousPermittedTypes}, #{validityEnd}, #{validityStart}, #{licensePeriod},
+                     #{licenseStatus}, #{demeritDate}, #{cumulativePoints}, #{updateTime}
+                 )
+    </insert>
+    <insert id="insertBatch" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_driver_archive (
+        person_id, name, id_card, gender, birth_date, issuing_authority, first_issue_date,
+        permitted_vehicle_types, document_type, nationality, registered_address, contact_address,
+        temporary_residence_id, previous_permitted_types, validity_end, validity_start, license_period,
+        license_status, demerit_date, cumulative_points, update_time
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.personId}, #{item.name}, #{item.idCard}, #{item.gender}, #{item.birthDate},
+            #{item.issuingAuthority}, #{item.firstIssueDate}, #{item.permittedVehicleTypes},
+            #{item.documentType}, #{item.nationality}, #{item.registeredAddress},
+            #{item.contactAddress}, #{item.temporaryResidenceId}, #{item.previousPermittedTypes},
+            #{item.validityEnd}, #{item.validityStart}, #{item.licensePeriod}, #{item.licenseStatus},
+            #{item.demeritDate}, #{item.cumulativePoints}, #{item.updateTime}
+            )
+        </foreach>
+    </insert>
+    <delete id="deleteByPersonId">
+        DELETE FROM t_driver_archive WHERE person_id = #{personId}
+    </delete>
+
+    <update id="updateDriverArchive">
+        UPDATE t_driver_archive
+        <set>
+            <if test="personId != null">person_id = #{personId},</if>
+            <if test="name != null">name = #{name},</if>
+            <if test="idCard != null">id_card = #{idCard},</if>
+            <if test="gender != null">gender = #{gender},</if>
+            <if test="birthDate != null">birth_date = #{birthDate},</if>
+            <if test="issuingAuthority != null">issuing_authority = #{issuingAuthority},</if>
+            <if test="firstIssueDate != null">first_issue_date = #{firstIssueDate},</if>
+            <if test="permittedVehicleTypes != null">permitted_vehicle_types = #{permittedVehicleTypes},</if>
+            <if test="documentType != null">document_type = #{documentType},</if>
+            <if test="nationality != null">nationality = #{nationality},</if>
+            <if test="registeredAddress != null">registered_address = #{registeredAddress},</if>
+            <if test="contactAddress != null">contact_address = #{contactAddress},</if>
+            <if test="temporaryResidenceId != null">temporary_residence_id = #{temporaryResidenceId},</if>
+            <if test="previousPermittedTypes != null">previous_permitted_types = #{previousPermittedTypes},</if>
+            <if test="validityEnd != null">validity_end = #{validityEnd},</if>
+            <if test="validityStart != null">validity_start = #{validityStart},</if>
+            <if test="licensePeriod != null">license_period = #{licensePeriod},</if>
+            <if test="licenseStatus != null">license_status = #{licenseStatus},</if>
+            <if test="demeritDate != null">demerit_date = #{demeritDate},</if>
+            <if test="cumulativePoints != null">cumulative_points = #{cumulativePoints},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteDriverArchiveByIds">
+        DELETE FROM t_driver_archive WHERE id IN
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    <select id="selectByPersonId" resultMap="DriverArchiveResult">
+        SELECT *
+        FROM t_driver_archive
+        WHERE person_id = #{personId}
+    </select>
+</mapper>

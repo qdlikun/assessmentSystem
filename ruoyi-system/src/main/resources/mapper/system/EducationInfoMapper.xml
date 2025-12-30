@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.EducationInfoMapper">
+    <resultMap id="EducationInfoResult" type="EducationInfo">
+        <id property="id" column="id"/>
+        <result property="personId" column="person_id"/>
+        <result property="name" column="name"/>
+        <result property="idCard" column="id_card"/>
+        <result property="highestEducation" column="highest_education"/>
+        <result property="highestDegree" column="highest_degree"/>
+        <result property="gender" column="gender"/>
+        <result property="ethnicity" column="ethnicity"/>
+        <result property="birthDate" column="birth_date"/>
+    </resultMap>
+
+    <sql id="selectEducationInfoVo">
+        SELECT id, person_id, name, id_card, highest_education, highest_degree, gender, ethnicity, birth_date
+        FROM t_education_info
+    </sql>
+
+    <select id="selectEducationInfoById" resultMap="EducationInfoResult">
+        <include refid="selectEducationInfoVo"/>
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectEducationInfoByPersonId" resultMap="EducationInfoResult">
+        <include refid="selectEducationInfoVo"/>
+        WHERE person_id = #{personId}
+    </select>
+
+    <select id="selectEducationInfoByPerson" resultMap="EducationInfoResult">
+        <include refid="selectEducationInfoVo"/>
+        WHERE person_id = #{personId}
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+    <insert id="insertEducationInfo" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_education_info (
+            person_id, name, id_card, highest_education, highest_degree, gender, ethnicity, birth_date
+        ) VALUES (
+                     #{personId}, #{name}, #{idCard}, #{highestEducation}, #{highestDegree}, #{gender}, #{ethnicity}, #{birthDate}
+                 )
+    </insert>
+    <insert id="insertBatch" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_education_info (
+        person_id, name, id_card, highest_education, highest_degree, gender, ethnicity, birth_date
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.personId}, #{item.name}, #{item.idCard}, #{item.highestEducation},
+            #{item.highestDegree}, #{item.gender}, #{item.ethnicity}, #{item.birthDate}
+            )
+        </foreach>
+    </insert>
+    <delete id="deleteByPersonId">
+        DELETE FROM t_education_info WHERE person_id = #{personId}
+    </delete>
+    <update id="updateEducationInfo">
+        UPDATE t_education_info
+        <set>
+            <if test="personId != null">person_id = #{personId},</if>
+            <if test="name != null">name = #{name},</if>
+            <if test="idCard != null">id_card = #{idCard},</if>
+            <if test="highestEducation != null">highest_education = #{highestEducation},</if>
+            <if test="highestDegree != null">highest_degree = #{highestDegree},</if>
+            <if test="gender != null">gender = #{gender},</if>
+            <if test="ethnicity != null">ethnicity = #{ethnicity},</if>
+            <if test="birthDate != null">birth_date = #{birthDate},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteEducationInfoByIds">
+        DELETE FROM t_education_info WHERE id IN
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    <select id="selectByPersonId" resultMap="EducationInfoResult">
+        SELECT *
+        FROM t_education_info
+        WHERE person_id = #{personId}
+    </select>
+</mapper>

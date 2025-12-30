@@ -1,0 +1,770 @@
+<template>
+  <div class="app-container">
+    <div class="layout-container">
+      <!-- 左侧树形面板 -->
+      <div class="left-panel" :style="{ width: leftPanelWidth + 'px' }">
+        <div class="panel-content">
+          <div class="panel-header">
+            <span class="title">待分析对象</span>
+            <el-button type="text" class="split-btn" @click="handleSplitData"
+              >数据拆分</el-button
+            >
+          </div>
+
+          <div class="case-info">
+            <el-tag type="success" size="small">案件ID: {{ caseId }}</el-tag>
+          </div>
+
+          <div class="search-box">
+            <el-input
+              v-model="filterText"
+              placeholder="搜索用户或账号"
+              prefix-icon="el-icon-search"
+              size="small"
+              clearable
+              @input="handleFilter"
+            />
+          </div>
+
+          <div class="tree-container">
+            <el-tree
+              ref="treeRef"
+              :data="treeData"
+              :props="treeProps"
+              :filter-node-method="filterNode"
+              show-checkbox
+              node-key="id"
+              highlight-current
+              @check="handleCheckChange"
+              v-loading="loading"
+              :empty-text="emptyText"
+            >
+              <template #default="{ node, data }">
+                <span class="custom-tree-node">
+                  <i
+                    v-if="data.type === 'user'"
+                    class="el-icon-user user-icon"
+                  ></i>
+                  <i v-else class="el-icon-bank-card account-icon"></i>
+                  <span class="node-label">
+                    <!-- 用户节点显示包含数量的名称，账号节点显示普通名称 -->
+                    {{ data.type === "user" ? data.displayName : data.name }}
+                  </span>
+                </span>
+              </template>
+            </el-tree>
+          </div>
+
+          <div class="tree-actions">
+            <el-button size="mini" @click="selectAll">全选</el-button>
+            <el-button size="mini" @click="clearSelection">清空</el-button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 分割条 -->
+      <div class="splitter" @mousedown="startDrag">
+        <div class="splitter-handle" @click="toggleLeftPanel">
+          <i class="el-icon-d-arrow-left" v-if="!isLeftPanelHidden"></i>
+          <i class="el-icon-d-arrow-right" v-else></i>
+        </div>
+      </div>
+
+      <!-- 右侧分析面板 -->
+      <div class="right-panel">
+        <div class="panel-content">
+          <div class="panel-header">
+            <span class="title">资金分析</span>
+            <span class="selected-info">已选择 {{ selectedCount }} 个对象</span>
+          </div>
+
+          <div class="tabs-container">
+            <div class="tabs-header">
+              <div
+                v-for="tab in tabs"
+                :key="tab.name"
+                :class="['tab', { active: activeTab === tab.name }]"
+                @click="activeTab = tab.name"
+              >
+                {{ tab.label }}
+              </div>
+            </div>
+
+            <!-- 动态组件区域 -->
+            <div class="tab-content">
+              <!-- 概览分析组件 -->
+              <OverviewAnalysis v-if="activeTab === 'overview'" />
+              <!-- <OverviewAnalysis
+                v-if="activeTab === 'overview'"
+                :selected-nodes="selectedNodes"
+                :case-id="caseId"
+                @analyze="handleOverviewAnalyze"
+              /> -->
+
+              <!-- 流入分析组件 -->
+              <!-- <InflowAnalysis
+                v-if="activeTab === 'inflow'"
+                :selected-nodes="selectedNodes"
+                :case-id="caseId"
+              /> -->
+
+              <!-- 流出分析组件 -->
+              <!-- <OutflowAnalysis
+                v-if="activeTab === 'outflow'"
+                :selected-nodes="selectedNodes"
+                :case-id="caseId"
+              /> -->
+
+              <!-- 交易图谱组件 -->
+              <!-- <TransactionGraph
+                v-if="activeTab === 'graph'"
+                :selected-nodes="selectedNodes"
+                :case-id="caseId"
+              /> -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import {
+  getAccountTree,
+  splitData as apiSplitData,
+  getOverviewData,
+} from "@/api/fund/analysis";
+import { Message, MessageBox } from "element-ui";
+import OverviewAnalysis from "./components/OverviewAnalysis.vue";
+
+export default {
+  name: "FundAnalysis",
+  components: {
+    OverviewAnalysis,
+  },
+  props: {
+    caseId: {
+      type: String,
+      default: "3",
+    },
+  },
+  data() {
+    return {
+      // 分割条控制
+      leftPanelWidth: 300,
+      minLeftWidth: 200,
+      maxLeftWidth: 500,
+      isLeftPanelHidden: false,
+      isDragging: false,
+      startX: 0,
+      startWidth: 0,
+
+      // 树形数据
+      treeData: [],
+      loading: false,
+      filterText: "",
+      //   defaultProps: {
+      //     children: "children",
+      //     label: "name",
+      //   },
+      // 修复1: 定义 treeProps
+      treeProps: {
+        children: "children",
+        label: "name",
+      },
+      emptyText: "加载中...",
+
+      // 选中的节点
+      selectedNodes: [],
+      selectedCount: 0,
+
+      // 标签页
+      tabs: [
+        { name: "overview", label: "概览" },
+        { name: "inflow", label: "流入分析" },
+        { name: "outflow", label: "流出分析" },
+        { name: "graph", label: "交易图谱" },
+      ],
+      activeTab: "overview",
+
+      // 表单数据
+      overviewForm: {
+        dateRange: [],
+        options: ["showTrend", "showStats"],
+      },
+
+      // 分析结果数据
+      overviewData: null,
+    };
+  },
+  watch: {
+    caseId: {
+      immediate: true,
+      handler(newVal) {
+        if (newVal) {
+          this.loadTreeData();
+        }
+      },
+    },
+  },
+  mounted() {
+    this.loadTreeData();
+    // 添加全局事件监听
+    document.addEventListener("mousemove", this.handleDrag);
+    document.addEventListener("mouseup", this.stopDrag);
+  },
+  beforeDestroy() {
+    // 移除全局事件监听
+    document.removeEventListener("mousemove", this.handleDrag);
+    document.removeEventListener("mouseup", this.stopDrag);
+  },
+  methods: {
+    // 加载树形数据
+    loadTreeData() {
+      this.loading = true;
+      this.emptyText = "加载中...";
+
+      // 调用API获取树形数据
+      getAccountTree({ caseId: this.caseId })
+        .then((response) => {
+          // 模拟API返回的数据结构
+          if (response && response.data) {
+            this.treeData = this.convertToHierarchicalData(response.data);
+          } else {
+            // 如果API没有返回数据，使用模拟数据
+            this.treeData = this.getMockData();
+          }
+          this.loading = false;
+
+          if (this.treeData.length === 0) {
+            this.emptyText = "暂无数据";
+          }
+        })
+        .catch((error) => {
+          console.error("加载树形数据失败:", error);
+          // API调用失败时使用模拟数据
+          this.treeData = this.getMockData();
+          this.loading = false;
+          Message.error("加载树形数据失败，使用演示数据");
+        });
+    },
+
+    // 将平铺数据转换为层级结构
+    convertToHierarchicalData(flatData) {
+      // 如果数据已经是层级结构，直接返回
+      if (flatData.some((item) => item.children)) {
+        return flatData;
+      }
+
+      // 将平铺数据转换为层级结构
+      const userMap = {};
+      const result = [];
+
+      // 首先找出所有用户
+      flatData.forEach((item) => {
+        if (item.type === "user") {
+          userMap[item.id] = { ...item, children: [] };
+          result.push(userMap[item.id]);
+        }
+      });
+
+      // 然后将账号分配到对应的用户
+      flatData.forEach((item) => {
+        if (item.type === "account" && item.userId && userMap[item.userId]) {
+          userMap[item.userId].children.push(item);
+        }
+      });
+
+      return result;
+    },
+
+    // 获取模拟数据（层级结构）
+    getMockData() {
+      return [];
+    },
+
+    // 数据拆分
+    handleSplitData() {
+      MessageBox.confirm("此操作将执行数据拆分，是否继续？", "提示", {
+        type: "warning",
+      })
+        .then(() => {
+          apiSplitData()
+            .then((response) => {
+              Message.success("数据拆分成功");
+              this.loadTreeData();
+            })
+            .catch((error) => {
+              Message.error("数据拆分失败");
+            });
+        })
+        .catch(() => {});
+    },
+
+    // 树节点过滤
+    filterNode(value, data) {
+      if (!value) return true;
+      return data.name.toLowerCase().includes(value.toLowerCase());
+    },
+
+    // 处理搜索过滤
+    handleFilter() {
+      this.$refs.treeRef.filter(this.filterText);
+    },
+
+    // 复选框变化
+    handleCheckChange(checkedNodes, checkedKeys) {
+      console.log("勾选变化:", checkedNodes.length, "个节点");
+      this.selectedNodes = checkedNodes;
+      this.selectedCount = checkedNodes.length;
+      console.log("已选择对象个数更新为:", this.selectedCount);
+      //this.selectedNodes = checkedNodes;
+      //this.selectedCount = checkedNodes.length;
+    },
+
+    // 全选
+    selectAll() {
+      const allKeys = this.getAllNodeKeys(this.treeData);
+      this.$refs.treeRef.setCheckedKeys(allKeys);
+    },
+
+    // 清空选择
+    clearSelection() {
+      this.$refs.treeRef.setCheckedKeys([]);
+    },
+
+    // 获取所有节点key
+    getAllNodeKeys(nodes) {
+      let keys = [];
+      nodes.forEach((node) => {
+        keys.push(node.id);
+        if (node.children && node.children.length > 0) {
+          keys = keys.concat(this.getAllNodeKeys(node.children));
+        }
+      });
+      return keys;
+    },
+
+    // 开始拖动分割条
+    startDrag(event) {
+      event.preventDefault();
+      this.isDragging = true;
+      this.startX = event.clientX;
+      this.startWidth = this.leftPanelWidth;
+
+      // 添加拖动样式
+      document.body.classList.add("dragging");
+    },
+
+    // 处理拖动
+    handleDrag(event) {
+      if (!this.isDragging) return;
+
+      const deltaX = event.clientX - this.startX;
+      let newWidth = this.startWidth + deltaX;
+
+      // 限制宽度范围
+      newWidth = Math.max(
+        this.minLeftWidth,
+        Math.min(this.maxLeftWidth, newWidth)
+      );
+      this.leftPanelWidth = newWidth;
+    },
+
+    // 停止拖动
+    stopDrag() {
+      if (!this.isDragging) return;
+
+      this.isDragging = false;
+      document.body.classList.remove("dragging");
+    },
+
+    // 切换左侧面板显示/隐藏
+    toggleLeftPanel() {
+      this.isLeftPanelHidden = !this.isLeftPanelHidden;
+      if (this.isLeftPanelHidden) {
+        this.leftPanelWidth = 0;
+      } else {
+        this.leftPanelWidth = 300;
+      }
+    },
+
+    // 分析概览数据
+    analyzeOverview() {
+      if (this.selectedCount === 0) {
+        Message.warning("请先选择要分析的对象");
+        return;
+      }
+
+      const selectedIds = this.selectedNodes.map((node) => node.id);
+      getOverviewData({
+        caseId: this.caseId,
+        selectedIds,
+      })
+        .then((response) => {
+          this.overviewData = response.data || {
+            totalTransactions: 156,
+            totalAmount: "1,234,567",
+            netInflow: "234,567",
+          };
+          Message.success("分析完成");
+        })
+        .catch((error) => {
+          Message.error("分析失败");
+        });
+    },
+
+    // 获取标签页图标
+    getTabIcon(tabName) {
+      const icons = {
+        overview: "el-icon-data-analysis",
+        inflow: "el-icon-money",
+        outflow: "el-icon-sold-out",
+        graph: "el-icon-share",
+      };
+      return icons[tabName] || "el-icon-question";
+    },
+
+    // 获取标签页标签
+    getTabLabel(tabName) {
+      const labels = {
+        overview: "概览",
+        inflow: "流入分析",
+        outflow: "流出分析",
+        graph: "交易图谱",
+      };
+      return labels[tabName] || "未知";
+    },
+  },
+};
+</script>
+
+<style scoped>
+.app-container {
+  height: 100vh;
+  padding: 0;
+  overflow: hidden;
+  background: #f0f2f5;
+}
+
+.layout-container {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  position: relative;
+}
+
+/* 左侧面板样式 */
+.left-panel {
+  height: 100%;
+  background: white;
+  border-right: 1px solid #e6e8eb;
+  transition: width 0.3s ease;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.panel-content {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.title {
+  font-weight: 600;
+  font-size: 16px;
+  color: #1f2d3d;
+}
+
+.split-btn {
+  color: #409eff;
+  font-size: 14px;
+  padding: 4px 8px;
+}
+
+.case-info {
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.search-box {
+  margin-bottom: 16px;
+}
+
+.tree-container {
+  flex: 1;
+  overflow-y: auto;
+  margin-bottom: 16px;
+}
+
+.custom-tree-node {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.user-icon {
+  color: #409eff;
+  margin-right: 8px;
+  font-size: 14px;
+}
+
+.account-icon {
+  color: #67c23a;
+  margin-right: 8px;
+  font-size: 14px;
+}
+
+.node-label {
+  font-size: 14px;
+}
+
+.tree-actions {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f0;
+}
+
+/* 分割条样式 */
+.splitter {
+  width: 8px;
+  background: #f0f0f0;
+  cursor: col-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 10;
+  transition: background-color 0.2s;
+  flex-shrink: 0;
+}
+
+.splitter:hover {
+  background: #e0e0e0;
+}
+
+.splitter-handle {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #909399;
+  font-size: 12px;
+}
+
+.splitter-handle:hover {
+  color: #409eff;
+  background: rgba(64, 158, 255, 0.1);
+}
+
+/* 右侧面板样式 */
+.right-panel {
+  flex: 1;
+  height: 100%;
+  background: white;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.right-panel .panel-content {
+  padding: 20px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.selected-info {
+  font-size: 14px;
+  color: #909399;
+}
+
+.tabs-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.tabs-header {
+  display: flex;
+  border-bottom: 1px solid #e6e8eb;
+  margin-bottom: 20px;
+}
+
+.tab {
+  padding: 8px 16px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  font-size: 14px;
+  color: #606266;
+  transition: all 0.3s;
+}
+
+.tab.active {
+  color: #409eff;
+  border-bottom-color: #409eff;
+}
+
+.tab:hover {
+  color: #409eff;
+}
+
+.tab-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.tab-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.analysis-controls {
+  background: #f8f9fa;
+  padding: 16px;
+  border-radius: 4px;
+  margin-bottom: 20px;
+}
+
+.form-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.form-item label {
+  width: 80px;
+  font-size: 14px;
+  color: #606266;
+  font-weight: 500;
+}
+
+.date-range {
+  display: flex;
+  align-items: center;
+}
+
+.checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.analysis-action {
+  text-align: center;
+  margin-top: 16px;
+}
+
+.analysis-results {
+  flex: 1;
+  padding: 16px;
+  background: #f8f9fa;
+  border-radius: 4px;
+}
+
+.empty-state {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #909399;
+}
+
+.empty-state i {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+
+.empty-state p {
+  font-size: 14px;
+}
+
+.results-content {
+  height: 100%;
+}
+
+.stats-container {
+  display: flex;
+  justify-content: space-around;
+  margin-bottom: 24px;
+}
+
+.stat-item {
+  text-align: center;
+  background: white;
+  padding: 16px;
+  border-radius: 4px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  min-width: 120px;
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 600;
+  color: #1f2d3d;
+  margin-bottom: 8px;
+}
+
+.stat-label {
+  font-size: 14px;
+  color: #909399;
+}
+
+/* 拖动时的全局样式 */
+body.dragging {
+  cursor: col-resize !important;
+  user-select: none;
+}
+
+body.dragging * {
+  cursor: col-resize !important;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .layout-container {
+    flex-direction: column;
+  }
+
+  .left-panel {
+    width: 100% !important;
+    height: 40vh;
+  }
+
+  .splitter {
+    width: 100%;
+    height: 8px;
+    cursor: row-resize;
+  }
+
+  .right-panel {
+    width: 100% !important;
+    height: calc(60vh - 8px);
+  }
+}
+</style>

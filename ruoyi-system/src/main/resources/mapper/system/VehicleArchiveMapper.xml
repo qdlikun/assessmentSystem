@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.VehicleArchiveMapper">
+    <resultMap id="VehicleArchiveResult" type="VehicleArchive">
+        <id property="id" column="id"/>
+        <result property="personId" column="person_id"/>
+        <result property="plateType" column="plate_type"/>
+        <result property="plateNumber" column="plate_number"/>
+        <result property="brand" column="brand"/>
+        <result property="vin" column="vin"/>
+        <result property="vehicleType" column="vehicle_type"/>
+        <result property="color" column="color"/>
+        <result property="issuingAuthority" column="issuing_authority"/>
+        <result property="firstRegistrationDate" column="first_registration_date"/>
+        <result property="vehicleStatus" column="vehicle_status"/>
+        <result property="owner" column="owner"/>
+        <result property="documentType" column="document_type"/>
+        <result property="documentNumber" column="document_number"/>
+        <result property="address" column="address"/>
+        <result property="temporaryResidenceId" column="temporary_residence_id"/>
+        <result property="temporaryAddress" column="temporary_address"/>
+        <result property="mortgageStatus" column="mortgage_status"/>
+        <result property="vehicleFileNumber" column="vehicle_file_number"/>
+        <result property="engineNumber" column="engine_number"/>
+        <result property="engineModel" column="engine_model"/>
+        <result property="energyType" column="energy_type"/>
+        <result property="engineDisplacement" column="engine_displacement"/>
+        <result property="enginePower" column="engine_power"/>
+        <result property="totalWeight" column="total_weight"/>
+        <result property="approvedLoad" column="approved_load"/>
+        <result property="approvedPassengers" column="approved_passengers"/>
+        <result property="approvedTowingWeight" column="approved_towing_weight"/>
+        <result property="manufactureDate" column="manufacture_date"/>
+        <result property="licenseNumber" column="license_number"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="selectVehicleArchiveVo">
+        SELECT id, person_id, plate_type, plate_number, brand, vin, vehicle_type, color, issuing_authority,
+               first_registration_date, vehicle_status, owner, document_type, document_number, address,
+               temporary_residence_id, temporary_address, mortgage_status, vehicle_file_number, engine_number,
+               engine_model, energy_type, engine_displacement, engine_power, total_weight, approved_load,
+               approved_passengers, approved_towing_weight, manufacture_date, license_number, update_time
+        FROM t_vehicle_archive
+    </sql>
+
+    <select id="selectVehicleArchiveById" resultMap="VehicleArchiveResult">
+        <include refid="selectVehicleArchiveVo"/>
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectVehicleArchiveByPersonId" resultMap="VehicleArchiveResult">
+        <include refid="selectVehicleArchiveVo"/>
+        WHERE person_id = #{personId}
+    </select>
+
+    <select id="selectVehicleArchiveByPlate" resultMap="VehicleArchiveResult">
+        <include refid="selectVehicleArchiveVo"/>
+        WHERE plate_number = #{plateNumber}
+    </select>
+
+    <insert id="insertVehicleArchive" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_vehicle_archive (
+            person_id, plate_type, plate_number, brand, vin, vehicle_type, color, issuing_authority,
+            first_registration_date, vehicle_status, owner, document_type, document_number, address,
+            temporary_residence_id, temporary_address, mortgage_status, vehicle_file_number, engine_number,
+            engine_model, energy_type, engine_displacement, engine_power, total_weight, approved_load,
+            approved_passengers, approved_towing_weight, manufacture_date, license_number, update_time
+        ) VALUES (
+                     #{personId}, #{plateType}, #{plateNumber}, #{brand}, #{vin}, #{vehicleType}, #{color}, #{issuingAuthority},
+                     #{firstRegistrationDate}, #{vehicleStatus}, #{owner}, #{documentType}, #{documentNumber}, #{address},
+                     #{temporaryResidenceId}, #{temporaryAddress}, #{mortgageStatus}, #{vehicleFileNumber}, #{engineNumber},
+                     #{engineModel}, #{energyType}, #{engineDisplacement}, #{enginePower}, #{totalWeight}, #{approvedLoad},
+                     #{approvedPassengers}, #{approvedTowingWeight}, #{manufactureDate}, #{licenseNumber}, #{updateTime}
+                 )
+    </insert>
+    <insert id="insertBatch" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_vehicle_archive (
+        person_id, plate_type, plate_number, brand, vin, vehicle_type, color, issuing_authority,
+        first_registration_date, vehicle_status, owner, document_type, document_number, address,
+        temporary_residence_id, temporary_address, mortgage_status, vehicle_file_number, engine_number,
+        engine_model, energy_type, engine_displacement, engine_power, total_weight, approved_load,
+        approved_passengers, approved_towing_weight, manufacture_date, license_number, update_time
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.personId}, #{item.plateType}, #{item.plateNumber}, #{item.brand}, #{item.vin},
+            #{item.vehicleType}, #{item.color}, #{item.issuingAuthority}, #{item.firstRegistrationDate},
+            #{item.vehicleStatus}, #{item.owner}, #{item.documentType}, #{item.documentNumber},
+            #{item.address}, #{item.temporaryResidenceId}, #{item.temporaryAddress},
+            #{item.mortgageStatus}, #{item.vehicleFileNumber}, #{item.engineNumber},
+            #{item.engineModel}, #{item.energyType}, #{item.engineDisplacement},
+            #{item.enginePower}, #{item.totalWeight}, #{item.approvedLoad},
+            #{item.approvedPassengers}, #{item.approvedTowingWeight}, #{item.manufactureDate},
+            #{item.licenseNumber}, #{item.updateTime}
+            )
+        </foreach>
+    </insert>
+    <delete id="deleteByPersonId">
+        DELETE FROM t_vehicle_archive WHERE person_id = #{personId}
+    </delete>
+    <update id="updateVehicleArchive">
+        UPDATE t_vehicle_archive
+        <set>
+            <if test="personId != null">person_id = #{personId},</if>
+            <if test="plateType != null">plate_type = #{plateType},</if>
+            <if test="plateNumber != null">plate_number = #{plateNumber},</if>
+            <if test="brand != null">brand = #{brand},</if>
+            <if test="vin != null">vin = #{vin},</if>
+            <if test="vehicleType != null">vehicle_type = #{vehicleType},</if>
+            <if test="color != null">color = #{color},</if>
+            <if test="issuingAuthority != null">issuing_authority = #{issuingAuthority},</if>
+            <if test="firstRegistrationDate != null">first_registration_date = #{firstRegistrationDate},</if>
+            <if test="vehicleStatus != null">vehicle_status = #{vehicleStatus},</if>
+            <if test="owner != null">owner = #{owner},</if>
+            <if test="documentType != null">document_type = #{documentType},</if>
+            <if test="documentNumber != null">document_number = #{documentNumber},</if>
+            <if test="address != null">address = #{address},</if>
+            <if test="temporaryResidenceId != null">temporary_residence_id = #{temporaryResidenceId},</if>
+            <if test="temporaryAddress != null">temporary_address = #{temporaryAddress},</if>
+            <if test="mortgageStatus != null">mortgage_status = #{mortgageStatus},</if>
+            <if test="vehicleFileNumber != null">vehicle_file_number = #{vehicleFileNumber},</if>
+            <if test="engineNumber != null">engine_number = #{engineNumber},</if>
+            <if test="engineModel != null">engine_model = #{engineModel},</if>
+            <if test="energyType != null">energy_type = #{energyType},</if>
+            <if test="engineDisplacement != null">engine_displacement = #{engineDisplacement},</if>
+            <if test="enginePower != null">engine_power = #{enginePower},</if>
+            <if test="totalWeight != null">total_weight = #{totalWeight},</if>
+            <if test="approvedLoad != null">approved_load = #{approvedLoad},</if>
+            <if test="approvedPassengers != null">approved_passengers = #{approvedPassengers},</if>
+            <if test="approvedTowingWeight != null">approved_towing_weight = #{approvedTowingWeight},</if>
+            <if test="manufactureDate != null">manufacture_date = #{manufactureDate},</if>
+            <if test="licenseNumber != null">license_number = #{licenseNumber},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteVehicleArchiveByIds">
+        DELETE FROM t_vehicle_archive WHERE id IN
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    <select id="selectByPersonId" resultMap="VehicleArchiveResult">
+        SELECT *
+        FROM t_vehicle_archive
+        WHERE person_id = #{personId}
+    </select>
+</mapper>

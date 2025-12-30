@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.PersonArchiveMapper">
+    <resultMap id="PersonArchiveResult" type="PersonArchive">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="caseId" column="case_id"/>
+        <result property="gender" column="gender"/>
+        <result property="idCard" column="id_card"/>
+        <result property="ethnicity" column="ethnicity"/>
+        <result property="birthDate" column="birth_date"/>
+        <result property="maritalStatus" column="marital_status"/>
+        <result property="zodiac" column="zodiac"/>
+        <result property="constellation" column="constellation"/>
+        <result property="alias" column="alias"/>
+        <result property="formerName" column="former_name"/>
+        <result property="height" column="height"/>
+        <result property="bloodType" column="blood_type"/>
+        <result property="highestEducation" column="highest_education"/>
+        <result property="politicalStatus" column="political_status"/>
+        <result property="occupation" column="occupation"/>
+        <result property="employer" column="employer"/>
+        <result property="militaryService" column="military_service"/>
+        <result property="physicalDescription" column="physical_description"/>
+        <result property="birthRegion" column="birth_region"/>
+        <result property="nativePlace" column="native_place"/>
+        <result property="householdRegion" column="household_region"/>
+        <result property="householdAddress" column="household_address"/>
+        <result property="otherAddresses" column="other_addresses"/>
+        <result property="behaviorTags" column="behavior_tags"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="role" column="role"/>
+        <result property="riskLevel" column="risk_level"/>
+        <result property="avatar" column="avatar"/>
+    </resultMap>
+
+    <sql id="selectPersonArchiveVo">
+        SELECT id, name, gender, id_card, ethnicity, birth_date, marital_status, zodiac, constellation,
+               alias, former_name, height, blood_type, highest_education, political_status, occupation,
+               employer, military_service, physical_description, birth_region, native_place, household_region,
+               household_address, other_addresses, behavior_tags, created_at,case_id,role,risk_level,avatar
+        FROM t_person_archive
+    </sql>
+
+    <select id="selectPersonArchiveList" resultMap="PersonArchiveResult">
+        <include refid="selectPersonArchiveVo"/>
+        <where>
+            <if test="name != null and name != ''">
+                AND name LIKE CONCAT('%', #{name}, '%')
+            </if>
+            <if test="idCard != null and idCard != ''">
+                AND id_card = #{idCard}
+            </if>
+            <if test="gender != null and gender != ''">
+                AND gender = #{gender}
+            </if>
+            <if test="occupation != null and occupation != ''">
+                AND occupation = #{occupation}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectPersonArchiveById" resultMap="PersonArchiveResult">
+        <include refid="selectPersonArchiveVo"/>
+        WHERE id = #{id}
+    </select>
+
+    <!-- 根据案件ID查询嫌疑人列表 -->
+    <select id="selectByCaseId" resultMap="PersonArchiveResult">
+        SELECT
+            id,
+            name,
+            role,
+            risk_level AS riskLevel,
+            avatar
+        FROM t_person_archive
+        WHERE case_id = #{caseId}
+    </select>
+
+    <select id="selectPersonArchiveByIdCard" resultMap="PersonArchiveResult">
+        <include refid="selectPersonArchiveVo"/>
+        WHERE id_card = #{idCard}
+    </select>
+
+    <insert id="insertPersonArchive" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_person_archive (
+            name, gender, id_card, ethnicity, birth_date, marital_status, zodiac, constellation,
+            alias, former_name, height, blood_type, highest_education, political_status, occupation,
+            employer, military_service, physical_description, birth_region, native_place, household_region,
+            household_address, other_addresses, behavior_tags, created_at,case_id,role,risk_level,avatar
+        ) VALUES (
+                     #{name}, #{gender}, #{idCard}, #{ethnicity}, #{birthDate}, #{maritalStatus}, #{zodiac}, #{constellation},
+                     #{alias}, #{formerName}, #{height}, #{bloodType}, #{highestEducation}, #{politicalStatus}, #{occupation},
+                     #{employer}, #{militaryService}, #{physicalDescription}, #{birthRegion}, #{nativePlace}, #{householdRegion},
+                     #{householdAddress}, #{otherAddresses}, #{behaviorTags}, #{createdAt}, #{caseId},#{role}, #{riskLevel}, #{avatar}
+                 )
+    </insert>
+
+    <update id="updatePersonArchive">
+        UPDATE t_person_archive
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="caseId != null">case_id = #{caseId},</if>
+
+            <if test="gender != null">gender = #{gender},</if>
+            <if test="idCard != null">id_card = #{idCard},</if>
+            <if test="ethnicity != null">ethnicity = #{ethnicity},</if>
+            <if test="birthDate != null">birth_date = #{birthDate},</if>
+            <if test="maritalStatus != null">marital_status = #{maritalStatus},</if>
+            <if test="zodiac != null">zodiac = #{zodiac},</if>
+            <if test="constellation != null">constellation = #{constellation},</if>
+            <if test="alias != null">alias = #{alias},</if>
+            <if test="formerName != null">former_name = #{formerName},</if>
+            <if test="height != null">height = #{height},</if>
+            <if test="bloodType != null">blood_type = #{bloodType},</if>
+            <if test="highestEducation != null">highest_education = #{highestEducation},</if>
+            <if test="politicalStatus != null">political_status = #{politicalStatus},</if>
+            <if test="occupation != null">occupation = #{occupation},</if>
+            <if test="employer != null">employer = #{employer},</if>
+            <if test="militaryService != null">military_service = #{militaryService},</if>
+            <if test="physicalDescription != null">physical_description = #{physicalDescription},</if>
+            <if test="birthRegion != null">birth_region = #{birthRegion},</if>
+            <if test="nativePlace != null">native_place = #{nativePlace},</if>
+            <if test="householdRegion != null">household_region = #{householdRegion},</if>
+            <if test="householdAddress != null">household_address = #{householdAddress},</if>
+            <if test="otherAddresses != null">other_addresses = #{otherAddresses},</if>
+            <if test="behaviorTags != null">behavior_tags = #{behaviorTags},</if>
+            <if test="role != null">`role` = #{role},</if>
+            <if test="riskLevel != null">risk_level = #{riskLevel},</if>
+            <if test="avatar != null">avatar = #{avatar},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deletePersonArchiveByIds">
+        DELETE FROM t_person_archive WHERE id IN
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

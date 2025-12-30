@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.MarriageInfoMapper">
+    <resultMap id="MarriageInfoResult" type="MarriageInfo">
+        <id property="id" column="id"/>
+        <result property="personId" column="person_id"/>
+        <result property="maleName" column="male_name"/>
+        <result property="maleIdCard" column="male_id_card"/>
+        <result property="femaleName" column="female_name"/>
+        <result property="femaleIdCard" column="female_id_card"/>
+        <result property="registrationType" column="registration_type"/>
+        <result property="registrationDate" column="registration_date"/>
+        <result property="registrationUnit" column="registration_unit"/>
+        <result property="maleNationality" column="male_nationality"/>
+        <result property="maleEthnicity" column="male_ethnicity"/>
+        <result property="femaleNationality" column="female_nationality"/>
+        <result property="femaleEthnicity" column="female_ethnicity"/>
+    </resultMap>
+
+    <sql id="selectMarriageInfoVo">
+        SELECT id, person_id, male_name, male_id_card, female_name, female_id_card, registration_type,
+               registration_date, registration_unit, male_nationality, male_ethnicity, female_nationality,
+               female_ethnicity
+        FROM t_marriage_info
+    </sql>
+
+    <select id="selectMarriageInfoById" resultMap="MarriageInfoResult">
+        <include refid="selectMarriageInfoVo"/>
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectMarriageInfoByPersonId" resultMap="MarriageInfoResult">
+        <include refid="selectMarriageInfoVo"/>
+        WHERE person_id = #{personId}
+    </select>
+
+    <select id="selectMarriageInfoByCouple" resultMap="MarriageInfoResult">
+        <include refid="selectMarriageInfoVo"/>
+        WHERE male_id_card = #{maleIdCard} AND female_id_card = #{femaleIdCard}
+    </select>
+
+    <insert id="insertMarriageInfo" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_marriage_info (
+            person_id, male_name, male_id_card, female_name, female_id_card, registration_type,
+            registration_date, registration_unit, male_nationality, male_ethnicity, female_nationality,
+            female_ethnicity
+        ) VALUES (
+                     #{personId}, #{maleName}, #{maleIdCard}, #{femaleName}, #{femaleIdCard}, #{registrationType},
+                     #{registrationDate}, #{registrationUnit}, #{maleNationality}, #{maleEthnicity}, #{femaleNationality},
+                     #{femaleEthnicity}
+                 )
+    </insert>
+    <insert id="insertBatch" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_marriage_info (
+        person_id, male_name, male_id_card, female_name, female_id_card, registration_type,
+        registration_date, registration_unit, male_nationality, male_ethnicity, female_nationality,
+        female_ethnicity
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.personId}, #{item.maleName}, #{item.maleIdCard}, #{item.femaleName}, #{item.femaleIdCard},
+            #{item.registrationType}, #{item.registrationDate}, #{item.registrationUnit},
+            #{item.maleNationality}, #{item.maleEthnicity}, #{item.femaleNationality}, #{item.femaleEthnicity}
+            )
+        </foreach>
+    </insert>
+    <delete id="deleteByPersonId">
+        DELETE FROM t_marriage_info WHERE person_id = #{personId}
+    </delete>
+    <update id="updateMarriageInfo">
+        UPDATE t_marriage_info
+        <set>
+            <if test="personId != null">person_id = #{personId},</if>
+            <if test="maleName != null">male_name = #{maleName},</if>
+            <if test="maleIdCard != null">male_id_card = #{maleIdCard},</if>
+            <if test="femaleName != null">female_name = #{femaleName},</if>
+            <if test="femaleIdCard != null">female_id_card = #{femaleIdCard},</if>
+            <if test="registrationType != null">registration_type = #{registrationType},</if>
+            <if test="registrationDate != null">registration_date = #{registrationDate},</if>
+            <if test="registrationUnit != null">registration_unit = #{registrationUnit},</if>
+            <if test="maleNationality != null">male_nationality = #{maleNationality},</if>
+            <if test="maleEthnicity != null">male_ethnicity = #{maleEthnicity},</if>
+            <if test="femaleNationality != null">female_nationality = #{femaleNationality},</if>
+            <if test="femaleEthnicity != null">female_ethnicity = #{femaleEthnicity},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteMarriageInfoByIds">
+        DELETE FROM t_marriage_info WHERE id IN
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    <select id="selectByPersonId" resultMap="MarriageInfoResult">
+        SELECT *
+        FROM t_marriage_info
+        WHERE person_id = #{personId}
+    </select>
+</mapper>

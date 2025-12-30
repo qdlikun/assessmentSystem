@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.PassportInfoMapper">
+    <resultMap id="PassportInfoResult" type="PassportInfo">
+        <id property="id" column="id"/>
+        <result property="personId" column="person_id"/>
+        <result property="name" column="name"/>
+        <result property="idCard" column="id_card"/>
+        <result property="documentType" column="document_type"/>
+        <result property="documentNumber" column="document_number"/>
+        <result property="issueDate" column="issue_date"/>
+        <result property="expiryDate" column="expiry_date"/>
+        <result property="destination" column="destination"/>
+        <result property="issuingAuthority" column="issuing_authority"/>
+        <result property="gender" column="gender"/>
+        <result property="ethnicity" column="ethnicity"/>
+        <result property="birthDate" column="birth_date"/>
+        <result property="birthPlace" column="birth_place"/>
+        <result property="householdLocation" column="household_location"/>
+        <result property="policeStation" column="police_station"/>
+        <result property="exitReason" column="exit_reason"/>
+        <result property="entryTime" column="entry_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="selectPassportInfoVo">
+        SELECT id, person_id, name, id_card, document_type, document_number, issue_date, expiry_date,
+               destination, issuing_authority, gender, ethnicity, birth_date, birth_place, household_location,
+               police_station, exit_reason, entry_time, update_time
+        FROM t_passport_info
+    </sql>
+
+    <select id="selectPassportInfoById" resultMap="PassportInfoResult">
+        <include refid="selectPassportInfoVo"/>
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectPassportInfoByPersonId" resultMap="PassportInfoResult">
+        <include refid="selectPassportInfoVo"/>
+        WHERE person_id = #{personId}
+    </select>
+
+    <select id="selectPassportInfoByNumber" resultMap="PassportInfoResult">
+        <include refid="selectPassportInfoVo"/>
+        WHERE document_number = #{documentNumber}
+    </select>
+
+    <insert id="insertPassportInfo" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_passport_info (
+            person_id, name, id_card, document_type, document_number, issue_date, expiry_date,
+            destination, issuing_authority, gender, ethnicity, birth_date, birth_place, household_location,
+            police_station, exit_reason, entry_time, update_time
+        ) VALUES (
+                     #{personId}, #{name}, #{idCard}, #{documentType}, #{documentNumber}, #{issueDate}, #{expiryDate},
+                     #{destination}, #{issuingAuthority}, #{gender}, #{ethnicity}, #{birthDate}, #{birthPlace}, #{householdLocation},
+                     #{policeStation}, #{exitReason}, #{entryTime}, #{updateTime}
+                 )
+    </insert>
+    <insert id="insertBatch" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_passport_info (
+        person_id, name, id_card, document_type, document_number, issue_date, expiry_date,
+        destination, issuing_authority, gender, ethnicity, birth_date, birth_place, household_location,
+        police_station, exit_reason, entry_time, update_time
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.personId}, #{item.name}, #{item.idCard}, #{item.documentType}, #{item.documentNumber},
+            #{item.issueDate}, #{item.expiryDate}, #{item.destination}, #{item.issuingAuthority},
+            #{item.gender}, #{item.ethnicity}, #{item.birthDate}, #{item.birthPlace}, #{item.householdLocation},
+            #{item.policeStation}, #{item.exitReason}, #{item.entryTime}, #{item.updateTime}
+            )
+        </foreach>
+    </insert>
+    <delete id="deleteByPersonId">
+        DELETE FROM t_passport_info WHERE person_id = #{personId}
+    </delete>
+    <select id="selectByPersonId" resultMap="PassportInfoResult">
+        SELECT *
+        FROM t_passport_info
+        WHERE person_id = #{personId}
+    </select>
+    <update id="updatePassportInfo">
+        UPDATE t_passport_info
+        <set>
+            <if test="personId != null">person_id = #{personId},</if>
+            <if test="name != null">name = #{name},</if>
+            <if test="idCard != null">id_card = #{idCard},</if>
+            <if test="documentType != null">document_type = #{documentType},</if>
+            <if test="documentNumber != null">document_number = #{documentNumber},</if>
+            <if test="issueDate != null">issue_date = #{issueDate},</if>
+            <if test="expiryDate != null">expiry_date = #{expiryDate},</if>
+            <if test="destination != null">destination = #{destination},</if>
+            <if test="issuingAuthority != null">issuing_authority = #{issuingAuthority},</if>
+            <if test="gender != null">gender = #{gender},</if>
+            <if test="ethnicity != null">ethnicity = #{ethnicity},</if>
+            <if test="birthDate != null">birth_date = #{birthDate},</if>
+            <if test="birthPlace != null">birth_place = #{birthPlace},</if>
+            <if test="householdLocation != null">household_location = #{householdLocation},</if>
+
+            <if test="policeStation != null">police_station = #{policeStation},</if>
+            <if test="exitReason != null">exit_reason = #{exitReason},</if>
+            <if test="entryTime != null">entry_time = #{entryTime},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deletePassportInfoByIds">
+        DELETE FROM t_passport_info WHERE id IN
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

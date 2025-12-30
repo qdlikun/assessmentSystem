@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.FieldMappingMapper">
+    <resultMap id="FieldMappingResult" type="FieldMapping">
+        <id property="id" column="id"/>
+        <result property="platform" column="platform"/>
+        <result property="sourceField" column="source_field"/>
+        <result property="targetField" column="target_field"/>
+        <result property="processorType" column="processor_type"/>
+        <result property="priority" column="priority"/>
+        <!-- 新增字段映射 -->
+        <result property="importType" column="import_type"/>
+    </resultMap>
+
+    <select id="selectByPlatform" resultMap="FieldMappingResult">
+        SELECT * FROM t_field_mapping
+        WHERE platform = #{platform}
+        ORDER BY priority ASC
+    </select>
+    <!-- 新增：根据导入类型和平台查询映射配置 -->
+    <select id="selectByTypeAndPlatform" resultMap="FieldMappingResult">
+        SELECT * FROM t_field_mapping
+        WHERE import_type = #{importType}
+          AND platform = #{platform}
+        ORDER BY priority ASC
+    </select>
+
+</mapper>

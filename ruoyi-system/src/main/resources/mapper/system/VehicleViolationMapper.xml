@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.VehicleViolationMapper">
+
+    <resultMap id="VehicleViolationResult" type="VehicleViolation">
+        <id     property="id"               column="id" />
+        <result property="personId"         column="person_id" />
+        <result property="party"            column="party" />
+        <result property="licenseNumber"    column="license_number" />
+        <result property="plateNumber"      column="plate_number" />
+        <result property="violationTime"    column="violation_time" />
+        <result property="violationAddress" column="violation_address" />
+        <result property="violationBehavior" column="violation_behavior" />
+        <result property="processingTime"   column="processing_time" />
+        <result property="processingAuthority" column="processing_authority" />
+        <result property="plateType"        column="plate_type" />
+        <result property="updateTime"       column="update_time" />
+    </resultMap>
+
+    <!-- 批量插入 - 严格按表字段 -->
+    <insert id="insertBatch" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_vehicle_violation (
+        person_id, party, license_number, plate_number, violation_time,
+        violation_address, violation_behavior, processing_time, processing_authority, plate_type, update_time
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.personId}, #{item.party}, #{item.licenseNumber}, #{item.plateNumber},
+            #{item.violationTime}, #{item.violationAddress}, #{item.violationBehavior},
+            #{item.processingTime}, #{item.processingAuthority}, #{item.plateType}, #{item.updateTime}
+            )
+        </foreach>
+    </insert>
+    <delete id="deleteByPersonId">
+        DELETE FROM t_vehicle_violation WHERE person_id = #{personId}
+    </delete>
+    <select id="selectByPersonId" resultMap="VehicleViolationResult">
+        SELECT *
+        FROM t_vehicle_violation
+        WHERE person_id = #{personId}
+    </select>
+
+</mapper>

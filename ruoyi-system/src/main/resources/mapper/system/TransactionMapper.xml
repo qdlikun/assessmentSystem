@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.TransactionMapper">
+
+    <!-- 根据账户和时间范围查询交易数据 -->
+    <select id="findByAccountAndPeriod" resultType="com.ruoyi.system.domain.Transaction">
+        SELECT
+        id,
+        user_account as accountNumber,
+        counterparty_info as counterpartyAccount,
+        amount,
+        direction,
+        payment_time as paymentTime,
+        case_id as caseId,
+        create_time as createTime
+        FROM t_fund_flow
+        WHERE user_account = #{accountNumber}
+        and payment_time is not null
+        AND payment_time BETWEEN #{startTime} AND #{endTime}
+        <if test="caseId != null">
+            AND case_id = #{caseId}
+        </if>
+        ORDER BY payment_time ASC
+    </select>
+
+    <!-- 其他SQL映射... -->
+</mapper>

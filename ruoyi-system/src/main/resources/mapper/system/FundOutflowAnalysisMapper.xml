@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.FundOutflowAnalysisMapper">
+
+    <!-- 流出统计 -->
+    <select id="selectOutflowStatistics" resultType="java.util.HashMap">
+        SELECT
+        COUNT(DISTINCT counterparty_info) as payeeCount,
+        COUNT(*) as transactionCount,
+        SUM(amount) as totalAmount,
+        AVG(amount) as avgAmount,
+        MAX(amount) as maxAmount,
+        COUNT(DISTINCT user_info) as userCount,
+        COUNT(DISTINCT user_account) as accountCount,
+        SUM(CASE WHEN status = '成功' THEN 1 ELSE 0 END) as successCount,
+        SUM(CASE WHEN status = '失败' THEN 1 ELSE 0 END) as failCount,
+        CASE
+        WHEN DATEDIFF(MAX(payment_time), MIN(payment_time)) > 0
+        THEN SUM(amount) / DATEDIFF(MAX(payment_time), MIN(payment_time))
+        ELSE SUM(amount)
+        END as dailyAvg
+        FROM t_fund_flow
+        WHERE case_id = #{caseId}
+        AND direction = '付'
+        <if test="userIds != null and userIds.size() > 0">
+            AND user_info IN
+            <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+                #{userId}
+            </foreach>
+        </if>
+        <if test="accountIds != null and accountIds.size() > 0">
+            AND user_account IN
+            <foreach collection="accountIds" item="accountId" open="(" separator="," close=")">
+                #{accountId}
+            </foreach>
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND payment_time >= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND payment_time &lt;= #{endDate}
+        </if>
+    </select>
+
+    <!-- 月度趋势 -->
+    <select id="selectMonthlyTrend" resultType="java.util.HashMap">
+        SELECT
+        DATE_FORMAT(payment_time, '%Y-%m') as month,
+        SUM(amount) as totalAmount,
+        COUNT(*) as transactionCount
+        FROM t_fund_flow
+        WHERE case_id = #{caseId}
+        AND direction = '付'
+        <if test="userIds != null and userIds.size() > 0">
+            AND user_info IN
+            <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+                #{userId}
+            </foreach>
+        </if>
+        <if test="accountIds != null and accountIds.size() > 0">
+            AND user_account IN
+            <foreach collection="accountIds" item="accountId" open="(" separator="," close=")">
+                #{accountId}
+            </foreach>
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND payment_time >= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND payment_time &lt;= #{endDate}
+        </if>
+        GROUP BY DATE_FORMAT(payment_time, '%Y-%m')
+        ORDER BY month
+    </select>
+
+    <!-- 收款方排名 -->
+    <select id="selectTopOutflows" resultType="java.util.HashMap">
+        SELECT
+        COALESCE(counterparty_info, '未知') as name,
+        '未知' as type,
+        COALESCE(SUM(amount), 0) as amount,
+        COUNT(*) as count,
+        COALESCE(MAX(amount), 0) as maxAmount,
+        MAX(payment_time) as lastDate
+        FROM t_fund_flow
+        WHERE case_id = #{caseId}
+        AND direction = '付'
+        <if test="userIds != null and userIds.size() > 0">
+            AND user_info IN
+            <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+                #{userId}
+            </foreach>
+        </if>
+        <if test="accountIds != null and accountIds.size() > 0">
+            AND user_account IN
+            <foreach collection="accountIds" item="accountId" open="(" separator="," close=")">
+                #{accountId}
+            </foreach>
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND payment_time >= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND payment_time &lt;= #{endDate}
+        </if>
+        GROUP BY counterparty_info
+        HAVING amount > 0  -- 确保有金额数据
+        ORDER BY amount DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 金额分布 -->
+    <select id="selectAmountDistribution" resultType="java.util.HashMap">
+        SELECT
+        CASE
+        WHEN amount &lt; 1000 THEN '小于1千'
+        WHEN amount BETWEEN 1000 AND 5000 THEN '1千-5千'
+        WHEN amount BETWEEN 5001 AND 10000 THEN '5千-1万'
+        WHEN amount BETWEEN 10001 AND 50000 THEN '1万-5万'
+        WHEN amount BETWEEN 50001 AND 100000 THEN '5万-10万'
+        ELSE '10万以上'
+        END as amountRange,
+        COUNT(*) as count,
+        SUM(amount) as totalAmount
+        FROM t_fund_flow
+        WHERE case_id = #{caseId}
+        AND direction = '付'
+        <if test="userIds != null and userIds.size() > 0">
+            AND user_info IN
+            <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+                #{userId}
+            </foreach>
+        </if>
+        <if test="accountIds != null and accountIds.size() > 0">
+            AND user_account IN
+            <foreach collection="accountIds" item="accountId" open="(" separator="," close=")">
+                #{accountId}
+            </foreach>
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND payment_time >= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND payment_time &lt;= #{endDate}
+        </if>
+        GROUP BY amountRange
+        ORDER BY totalAmount DESC
+    </select>
+
+    <!-- 平台分布 -->
+    <select id="selectPlatformDistribution" resultType="java.util.HashMap">
+        SELECT
+        platform,
+        COUNT(*) as count,
+        SUM(amount) as totalAmount,
+        AVG(amount) as avgAmount
+        FROM t_fund_flow
+        WHERE case_id = #{caseId}
+        AND direction = '付'
+        <if test="userIds != null and userIds.size() > 0">
+            AND user_info IN
+            <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+                #{userId}
+            </foreach>
+        </if>
+        <if test="accountIds != null and accountIds.size() > 0">
+            AND user_account IN
+            <foreach collection="accountIds" item="accountId" open="(" separator="," close=")">
+                #{accountId}
+            </foreach>
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND payment_time >= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND payment_time &lt;= #{endDate}
+        </if>
+        GROUP BY platform
+        ORDER BY totalAmount DESC
+    </select>
+
+    <!-- 异常流出检测 -->
+    <select id="selectAnomalyOutflows" resultType="java.util.HashMap">
+        SELECT
+        counterparty_info as payee,
+        counterparty_account as account,
+        counterparty_bank as bank,
+        '未知' as type,
+        COUNT(*) as transactionCount,
+        SUM(amount) as totalAmount,
+        MAX(amount) as maxAmount,
+        MIN(amount) as minAmount,
+        MAX(payment_time) as lastDate,
+        COUNT(DISTINCT DATE(payment_time)) as activityDays,
+        CASE
+        WHEN COUNT(*) > #{countThreshold} AND SUM(amount) > #{amountThreshold} THEN 'high'
+        WHEN COUNT(*) > #{countThreshold} OR SUM(amount) > #{amountThreshold} THEN 'medium'
+        ELSE 'low'
+        END as riskLevel
+        FROM t_fund_flow
+        WHERE case_id = #{caseId}
+        AND direction = '付'
+        <if test="userIds != null and userIds.size() > 0">
+            AND user_info IN
+            <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+                #{userId}
+            </foreach>
+        </if>
+        <if test="accountIds != null and accountIds.size() > 0">
+            AND user_account IN
+            <foreach collection="accountIds" item="accountId" open="(" separator="," close=")">
+                #{accountId}
+            </foreach>
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND payment_time >= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND payment_time &lt;= #{endDate}
+        </if>
+        GROUP BY counterparty_info, counterparty_account
+        HAVING
+        transactionCount > #{countThreshold}  -- 交易频繁
+        OR totalAmount > #{amountThreshold}   -- 总金额过大
+        OR activityDays &lt; #{daysThreshold} -- 短时间内密集交易
+        ORDER BY totalAmount DESC
+    </select>
+
+    <!-- 风险等级统计 -->
+    <select id="selectRiskLevelStatistics" resultType="java.util.HashMap">
+        SELECT
+        COUNT(*) as totalCount,
+        SUM(CASE WHEN risk_level = 'high' THEN 1 ELSE 0 END) as highRiskCount,
+        SUM(CASE WHEN risk_level = 'medium' THEN 1 ELSE 0 END) as mediumRiskCount,
+        SUM(CASE WHEN risk_level = 'low' THEN 1 ELSE 0 END) as lowRiskCount
+        FROM (
+        SELECT
+        counterparty_info,
+        CASE
+        WHEN COUNT(*) > 20 AND SUM(amount) > 1000000 THEN 'high'
+        WHEN COUNT(*) > 10 OR SUM(amount) > 500000 THEN 'medium'
+        ELSE 'low'
+        END as riskLevel
+        FROM t_fund_flow
+        WHERE case_id = #{caseId}
+        AND direction = '付'
+        <if test="userIds != null and userIds.size() > 0">
+            AND user_info IN
+            <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+                #{userId}
+            </foreach>
+        </if>
+        <if test="accountIds != null and accountIds.size() > 0">
+            AND user_account IN
+            <foreach collection="accountIds" item="accountId" open="(" separator="," close=")">
+                #{accountId}
+            </foreach>
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND payment_time >= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND payment_time &lt;= #{endDate}
+        </if>
+        GROUP BY counterparty_info
+        ) as risk_table
+    </select>
+
+    <!-- 交易时间分布 -->
+    <select id="selectTransactionTimeDistribution" resultType="java.util.HashMap">
+        SELECT
+        HOUR(payment_time) as hour,
+        COUNT(*) as count,
+        SUM(amount) as totalAmount
+        FROM t_fund_flow
+        WHERE case_id = #{caseId}
+        AND direction = '付'
+        <if test="userIds != null and userIds.size() > 0">
+            AND user_info IN
+            <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+                #{userId}
+            </foreach>
+        </if>
+        <if test="accountIds != null and accountIds.size() > 0">
+            AND user_account IN
+            <foreach collection="accountIds" item="accountId" open="(" separator="," close=")">
+                #{accountId}
+            </foreach>
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND payment_time >= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND payment_time &lt;= #{endDate}
+        </if>
+        GROUP BY HOUR(payment_time)
+        ORDER BY hour
+    </select>
+
+    <!-- 更新交易标记 -->
+    <update id="updateTransactionMark">
+        UPDATE t_fund_flow
+        SET risk_level = #{markType},
+            remark = #{remark},
+            update_time = NOW()
+        WHERE transaction_id = #{transactionId}
+    </update>
+
+    <!-- 获取交易详情 -->
+    <select id="selectTransactionDetails" resultType="java.util.HashMap">
+        SELECT
+        transaction_id,
+        payment_time,
+        amount,
+        counterparty_info,
+        counterparty_account,
+        platform,
+        status,
+        remark
+        FROM t_fund_flow
+        WHERE case_id = #{caseId}
+        AND direction = '付'
+        <if test="counterparty != null and counterparty != ''">
+            AND counterparty_info = #{counterparty}
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND payment_time >= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND payment_time &lt;= #{endDate}
+        </if>
+        ORDER BY payment_time DESC
+        LIMIT 100
+    </select>
+</mapper>

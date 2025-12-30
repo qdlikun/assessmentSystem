@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.RelationAnalysisMapper">
+
+    <!-- 婚姻关系分析 -->
+    <select id="analyzeMarriageRelations" resultType="com.ruoyi.system.domain.MarriageAnalysisResult">
+        SELECT
+        LEAST(p1.name, p2.name) AS personA,
+        GREATEST(p1.name, p2.name) AS personB,
+        MIN(m.registration_date) AS registrationDate,
+        MIN(m.registration_unit) AS registrationUnit
+        FROM t_marriage_info m
+        JOIN t_person_archive p1 ON m.male_id_card = p1.id_card
+        JOIN t_person_archive p2 ON m.female_id_card = p2.id_card
+        WHERE p1.id IN
+        <foreach item="id" collection="personIds" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        AND p2.id IN
+        <foreach item="id" collection="personIds" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        GROUP BY LEAST(p1.name, p2.name), GREATEST(p1.name, p2.name)
+    </select>
+
+    <!-- 车辆共享分析 -->
+    <select id="analyzeVehicleRelations" resultType="com.ruoyi.system.domain.VehicleAnalysisResult">
+        SELECT
+        p1.name AS personA,
+        p2.name AS personB,
+        COUNT(DISTINCT v1.plate_number) AS sharedVehicleCount,
+        GROUP_CONCAT(DISTINCT v1.plate_number ORDER BY v1.plate_number SEPARATOR ',') AS sharedPlates
+        FROM t_vehicle_violation v1
+        JOIN t_vehicle_violation v2
+        ON v1.plate_number = v2.plate_number
+        AND v1.person_id &lt; v2.person_id  <!-- 修正：将 < 替换为 &lt; -->
+        AND v1.plate_number IS NOT NULL
+        AND v1.plate_number &lt;&gt; ''  <!-- 修正：将 <> 替换为 &lt;&gt; -->
+        AND v1.plate_number &lt;&gt; '无'  <!-- 修正：将 <> 替换为 &lt;&gt; -->
+        JOIN t_person_archive p1 ON p1.id = v1.person_id
+        JOIN t_person_archive p2 ON p2.id = v2.person_id
+        WHERE v1.person_id IN
+        <foreach item="id" collection="personIds" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        AND v2.person_id IN
+        <foreach item="id" collection="personIds" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        GROUP BY p1.name, p2.name
+        HAVING sharedVehicleCount > 0
+        ORDER BY sharedVehicleCount DESC, sharedPlates
+    </select>
+
+    <!-- 同住酒店分析 -->
+    <select id="analyzeAccommodationRelations" resultType="com.ruoyi.system.domain.AccommodationAnalysisResult">
+        SELECT
+        p1.name AS personA,
+        p2.name AS personB,
+        a1.hotel_name AS hotelName,
+        a1.room_number AS roomA,
+        a2.room_number AS roomB,
+        a1.check_in_time AS personACheckin,
+        a1.check_out_time AS personACheckout,
+        a2.check_in_time AS personBCheckin,
+        a2.check_out_time AS personBCheckout,
+        GREATEST(a1.check_in_time, a2.check_in_time) AS overlapStart,
+        LEAST(a1.check_out_time, a2.check_out_time) AS overlapEnd,
+        ROUND(
+        TIMESTAMPDIFF(SECOND,
+        GREATEST(a1.check_in_time, a2.check_in_time),
+        LEAST(a1.check_out_time, a2.check_out_time)
+        ) / 86400, 2
+        ) AS overlapDays,
+        CASE
+        WHEN a1.room_number IS NOT NULL
+        AND a2.room_number IS NOT NULL
+        AND a1.room_number = a2.room_number THEN '是'
+        ELSE '否'
+        END AS sameRoom
+        FROM t_accommodation_record a1
+        JOIN t_accommodation_record a2
+        ON a1.hotel_name = a2.hotel_name
+        AND a1.person_id &lt; a2.person_id  <!-- 修正：将 < 替换为 &lt; -->
+        AND GREATEST(a1.check_in_time, a2.check_in_time) &lt;= LEAST(a1.check_out_time, a2.check_out_time)  <!-- 修正：将 <= 替换为 &lt;= -->
+        JOIN t_person_archive p1 ON a1.person_id = p1.id
+        JOIN t_person_archive p2 ON a2.person_id = p2.id
+        WHERE a1.hotel_name IS NOT NULL
+        AND a1.hotel_name &lt;&gt; ''  <!-- 修正：将 <> 替换为 &lt;&gt; -->
+        AND a1.person_id IN
+        <foreach item="id" collection="personIds" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        AND a2.person_id IN
+        <foreach item="id" collection="personIds" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY a1.hotel_name, overlapStart
+    </select>
+
+    <!-- 出国记录分析 -->
+    <select id="analyzeTravelRelations" resultType="com.ruoyi.system.domain.TravelAnalysisResult">
+        WITH departures AS (
+        SELECT
+        person_id,
+        destination_country,
+        entry_exit_time AS depart_time
+        FROM t_entry_exit_record
+        WHERE entry_exit_type LIKE '%出境%'
+        AND destination_country IS NOT NULL
+        AND destination_country &lt;&gt; ''  <!-- 修正：将 <> 替换为 &lt;&gt; -->
+        AND person_id IN
+        <foreach item="id" collection="personIds" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ),
+        trips AS (
+        SELECT
+        d.person_id,
+        d.destination_country,
+        d.depart_time AS trip_start,
+        COALESCE(
+        (
+        SELECT MIN(x.entry_exit_time)
+        FROM t_entry_exit_record x
+        WHERE x.person_id = d.person_id
+        AND x.entry_exit_type LIKE '%入境%'
+        AND x.entry_exit_time > d.depart_time
+        ),
+        NOW()
+        ) AS trip_end
+        FROM departures d
+        )
+        SELECT
+        CASE WHEN t1.person_id &lt; t2.person_id THEN p1.name ELSE p2.name END AS personA,  <!-- 修正：将 < 替换为 &lt; -->
+        CASE WHEN t1.person_id &lt; t2.person_id THEN p2.name ELSE p1.name END AS personB,  <!-- 修正：将 < 替换为 &lt; -->
+        t1.destination_country AS country,
+        t1.trip_start AS personADepart,
+        t1.trip_end AS personAReturn,
+        t2.trip_start AS personBDepart,
+        t2.trip_end AS personBReturn,
+        GREATEST(t1.trip_start, t2.trip_start) AS overlapStart,
+        LEAST(t1.trip_end, t2.trip_end) AS overlapEnd,
+        ROUND(
+        TIMESTAMPDIFF(
+        SECOND,
+        GREATEST(t1.trip_start, t2.trip_start),
+        LEAST(t1.trip_end, t2.trip_end)
+        ) / 86400, 2
+        ) AS overlapDays
+        FROM trips t1
+        JOIN trips t2
+        ON t1.destination_country = t2.destination_country
+        AND t1.person_id &lt; t2.person_id  <!-- 修正：将 < 替换为 &lt; -->
+        AND GREATEST(t1.trip_start, t2.trip_start) &lt;= LEAST(t1.trip_end, t2.trip_end)  <!-- 修正：将 <= 替换为 &lt;= -->
+        JOIN t_person_archive p1 ON p1.id = t1.person_id
+        JOIN t_person_archive p2 ON p2.id = t2.person_id
+        ORDER BY country, personA, personB, overlapStart
+    </select>
+</mapper>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.EntryExitRecordMapper">
+
+    <resultMap id="EntryExitRecordResult" type="EntryExitRecord">
+        <id     property="id"        column="id"       />
+        <result property="personId"      column="person_id"      />
+        <result property="name"      column="name"      />
+        <result property="nationality"    column="nationality"    />
+        <result property="gender"    column="gender"    />
+        <result property="idCard"    column="id_card"    />
+        <result property="documentType"    column="document_type"    />
+        <result property="documentNumber"    column="document_number"    />
+        <result property="birthDate"    column="birth_date"    />
+        <result property="entryExitTime"    column="entry_exit_time"    />
+        <result property="entryExitPort"    column="entry_exit_port"    />
+        <result property="visaType"    column="visa_type"    />
+        <result property="visaNumber"    column="visa_number"    />
+        <result property="destinationCountry"    column="destination_country"    />
+        <result property="entryExitType"    column="entry_exit_type"    />
+        <result property="transportationMode"    column="transportation_mode"    />
+        <result property="vehicle"    column="vehicle"    />
+        <result property="tourGroupNumber"    column="tour_group_number"    />
+        <result property="updateTime"    column="update_time"    />
+    </resultMap>
+
+    <insert id="insertBatch" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_entry_exit_record (
+        person_id, name, nationality, gender, id_card, document_type, document_number, birth_date,
+        entry_exit_time, entry_exit_port, visa_type, visa_number, destination_country, entry_exit_type,
+        transportation_mode, vehicle, tour_group_number, update_time
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.personId}, #{item.name}, #{item.nationality}, #{item.gender}, #{item.idCard},
+            #{item.documentType}, #{item.documentNumber}, #{item.birthDate}, #{item.entryExitTime},
+            #{item.entryExitPort}, #{item.visaType}, #{item.visaNumber}, #{item.destinationCountry},
+            #{item.entryExitType}, #{item.transportationMode}, #{item.vehicle}, #{item.tourGroupNumber},
+            #{item.updateTime}
+            )
+        </foreach>
+    </insert>
+    <delete id="deleteByPersonId">
+        DELETE FROM t_entry_exit_record WHERE person_id = #{personId}
+    </delete>
+    <select id="selectByPersonId" resultMap="EntryExitRecordResult">
+        SELECT *
+        FROM t_entry_exit_record
+        WHERE person_id = #{personId}
+    </select>
+</mapper>

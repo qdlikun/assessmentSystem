@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.AirlineDepartureMapper">
+
+    <resultMap id="AirlineDepartureResult" type="AirlineDeparture">
+        <id     property="id"        column="id"       />
+        <result property="personId"      column="person_id"      />
+        <result property="passengerName"      column="passenger_name"      />
+        <result property="idCard"    column="id_card"    />
+        <result property="documentNumber"    column="document_number"    />
+        <result property="flightDate"    column="flight_date"    />
+        <result property="departureAirport"    column="departure_airport"    />
+        <result property="arrivalAirport"    column="arrival_airport"    />
+        <result property="airlineCompany"    column="airline_company"    />
+        <result property="gender"    column="gender"    />
+        <result property="birthDate"    column="birth_date"    />
+        <result property="documentType"    column="document_type"    />
+        <result property="birthPlace"    column="birth_place"    />
+        <result property="flightSuffix"    column="flight_suffix"    />
+        <result property="passengerSeat"    column="passenger_seat"    />
+        <result property="departureTime"    column="departure_time"    />
+        <result property="arrivalTime"    column="arrival_time"    />
+        <result property="departureCountry"    column="departure_country"    />
+        <result property="arrivalCountry"    column="arrival_country"    />
+        <result property="flightNumber"    column="flight_number"    />
+        <result property="checkInCounter"    column="check_in_counter"    />
+        <result property="ticketNumber"    column="ticket_number"    />
+        <result property="bookingReference"    column="booking_reference"    />
+        <result property="travelClass"    column="travel_class"    />
+        <result property="fareBasis"    column="fare_basis"    />
+        <result property="baggageAllowance"    column="baggage_allowance"    />
+        <result property="specialRequests"    column="special_requests"    />
+        <result property="status"    column="status"    />
+        <result property="createdAt"    column="created_at"    />
+        <result property="updateTime"    column="update_time"    />
+    </resultMap>
+
+    <insert id="insertBatch">
+        INSERT INTO t_airline_departure (
+        person_id,
+        passenger_name,
+        id_card,
+        document_number,
+        flight_date,
+        departure_airport,
+        arrival_airport,
+        airline_company,
+        gender,
+        birth_date,
+        document_type,
+        birth_place,
+        flight_suffix,
+        passenger_seat,
+        departure_time,
+        arrival_time,
+        departure_country,
+        arrival_country,
+        flight_number,
+        check_in_counter,
+        ticket_number,
+        booking_reference,
+        travel_class,
+        fare_basis,
+        baggage_allowance,
+        special_requests,
+        status,
+        update_time
+        ) VALUES
+        <foreach item="item" collection="list" separator=",">
+            (
+            #{item.personId},
+            #{item.passengerName},
+            #{item.idCard},
+            #{item.documentNumber},
+            #{item.flightDate},
+            #{item.departureAirport},
+            #{item.arrivalAirport},
+            #{item.airlineCompany},
+            #{item.gender},
+            #{item.birthDate},
+            #{item.documentType},
+            #{item.birthPlace},
+            #{item.flightSuffix},
+            #{item.passengerSeat},
+            #{item.departureTime},
+            #{item.arrivalTime},
+            #{item.departureCountry},
+            #{item.arrivalCountry},
+            #{item.flightNumber},
+            #{item.checkInCounter},
+            #{item.ticketNumber},
+            #{item.bookingReference},
+            #{item.travelClass},
+            #{item.fareBasis},
+            #{item.baggageAllowance},
+            #{item.specialRequests},
+            #{item.status},
+            #{item.updateTime}
+            )
+        </foreach>
+    </insert>
+    <delete id="deleteByPersonId">
+        DELETE FROM t_airline_departure WHERE person_id = #{personId}
+    </delete>
+    <select id="selectByPersonId" resultMap="AirlineDepartureResult">
+        SELECT *
+        FROM t_airline_departure
+        WHERE person_id = #{personId}
+    </select>
+</mapper>
